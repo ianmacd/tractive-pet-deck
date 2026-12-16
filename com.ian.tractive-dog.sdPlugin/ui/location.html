@@ -20,6 +20,12 @@
 		<sdpi-item label="Property file">
 			<sdpi-textfield setting="propertyFile" global placeholder="Optional: path to a GeoJSON file"></sdpi-textfield>
 		</sdpi-item>
+		<sdpi-item label="Distance">
+			<sdpi-select setting="distanceMode" global default="app">
+				<option value="app">Like the Tractive app</option>
+				<option value="smoothed">Smoothed (ignores GPS wobble)</option>
+			</sdpi-select>
+		</sdpi-item>
 		<sdpi-item label="Request gap (ms)">
 			<sdpi-textfield setting="requestSpacingMs" global pattern="^[0-9]*$" placeholder="1000; 0 = no delay"></sdpi-textfield>
 		</sdpi-item>
@@ -33,6 +39,7 @@
 		<sdpi-item>
 			<details class="sdpi-item-value">
 				<summary>Notes</summary>
+				<p>Distance: &quot;Like the Tractive app&quot; adds up the straight lines between the tracker&#39;s fixes, as the app seems to, leaving out only lone fixes that leap away and straight back. &quot;Smoothed&quot; also ignores GPS wobble, so a resting pet gains nothing from drift, but it cuts corners and reads lower, most of all in Live mode.</p>
 				<p>Request gap: the pause between requests to Tractive, shared by all keys. Tractive refuses bursts of requests (HTTP 429), which is why it defaults to 1000 ms; lower it to fill the keys faster, or 0 for no pause. A refused request is retried after a wait either way.</p>
 				<p>Press to refresh now. With a refresh of 0 the key only updates when pressed, so it can't warn you of an escape.</p>
 				<p>Without a property file, the map and the warnings come from the pet's zones in the Tractive app: the home safe zone is the boundary and danger zones are forbidden. A property file (GeoJSON) adds a precise boundary, named areas and gates; see the README.</p>

@@ -7,7 +7,8 @@ import { InfoAction } from "./actions/info";
 import { LiveAction } from "./actions/live";
 import { PackAction } from "./actions/pack";
 import { ActivityAction, BarkingAction, BreathingAction, HealthOverviewAction, HeartAction, ScratchingAction, SleepAction } from "./actions/health";
-import { setGlobalLogin, setPropertyFile, setRequestLog, setRequestSpacing } from "./pets";
+import { distanceMode } from "./geo";
+import { setDistanceMode, setGlobalLogin, setPropertyFile, setRequestLog, setRequestSpacing } from "./pets";
 import { spacingFrom } from "./tractive";
 import type { GlobalSettings } from "./settings";
 
@@ -37,6 +38,7 @@ function apply(s: GlobalSettings): void {
 	setGlobalLogin(s);
 	setPropertyFile(s.propertyFile);
 	setRequestSpacing(spacingFrom(s.requestSpacingMs));
+	setDistanceMode(distanceMode(s.distanceMode));
 }
 
 streamDeck.settings.onDidReceiveGlobalSettings<GlobalSettings>((ev) => {

@@ -5,7 +5,7 @@
 import { readFile, stat } from "node:fs/promises";
 
 import { trackerOffSince, timelineOf } from "./tracker";
-import { type Fix, type Property, type Pt, distanceCovered, isWifi, place, toXY } from "./geo";
+import { type DistanceMode, type Fix, type Property, type Pt, distanceCovered, isWifi, place, toXY } from "./geo";
 import { type Geofence, fromGeoJson, fromGeofences } from "./geo-source";
 import type { Reading } from "./render";
 import { type TrackerStatus, type Credentials, type HealthOverview, type Pet, TractiveClient, TractiveError, findCredentials } from "./tractive";
@@ -65,6 +65,13 @@ export function setGlobalLogin(s: { email?: string; password?: string }): void {
 		globalLogin = { email: s.email, password: s.password };
 		pets = undefined;
 	}
+}
+
+let distanceModeSetting: DistanceMode = "app";
+
+/** How today's distance is worked out (see geo.ts). */
+export function setDistanceMode(m: DistanceMode): void {
+	distanceModeSetting = m;
 }
 
 /** Milliseconds between requests to Tractive (0 = no delay). */
@@ -187,7 +194,7 @@ export async function read(pet: Pet, force: boolean, property: Property | undefi
 		placement: property ? place(property, fix) : place(emptyProperty(proj, fix), fix),
 		trackerOffSince: offSince,
 		heat,
-		todayM: h ? distanceCovered(withLatest) : undefined,
+		todayM: h ? distanceCovered(withLatest, distanceModeSetting) : undefined,
 		fixTime: fix.time,
 		trail,
 	};

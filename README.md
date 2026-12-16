@@ -114,6 +114,7 @@ The plugin looks for your Tractive login in this order:
 | Photo | On | Location only. The profile photo from the Tractive app, if it has one. |
 | Refresh (min) | 2 (location), 10 (others) | 0 = only when pressed. A location key set to 0 can't warn you of an escape. |
 | Property file | none | Location and Map, shared by all keys. See above. |
+| Distance | Like the Tractive app | Location, Map and All pets map, shared by all keys. Or *Smoothed*; see below. |
 | Request gap (ms) | 1000 | Location, Map and All pets map, shared by all keys. Pause between requests to Tractive; 0 = none. |
 
 The settings panel loads Elgato's sdpi-components from the web, so it needs an internet
@@ -121,10 +122,14 @@ connection.
 
 ## How it works
 
-- Distance today: all fixes since local midnight, with jitter filtered out. The trail only moves
-  on once a fix is further from the last counted point than the two fixes' combined uncertainty
-  (8 to 30 m), and impossible jumps from poor fixes are dropped. The tracker only reports every
-  minute or so unless Live mode is on, so this underestimates what the pet really covered.
+- Distance today: all fixes since local midnight, worked out in one of two ways (the *Distance*
+  setting, shared by all keys). *Like the Tractive app* (the default) adds up the straight lines
+  between consecutive fixes, as the app appears to, leaving out only lone fixes that leap away
+  faster than a pet can run and straight back. *Smoothed* also ignores GPS wobble: the trail only
+  moves on once a fix is further from the last counted point than the two fixes' combined
+  uncertainty (8 to 30 m), so a resting pet gains nothing from drift, but it cuts corners and
+  reads lower, most of all in Live mode. Tractive doesn't publish its daily distance through any
+  API call we know of, so the plugin works it out from the fixes either way.
 - Heatmap: each outdoor GPS fix (uncertainty up to 25 m) counts for the time until the next fix,
   up to 15 minutes, so the hot spots are where the pet spent time, not where it reported most.
 

@@ -23,6 +23,8 @@ export type GlobalSettings = {
 	propertyFile?: string;
 	/** Milliseconds between requests to Tractive; blank = 1000, 0 = no delay. */
 	requestSpacingMs?: number | string;
+	/** "app" (sum of fixes, like the Tractive app; default) or "smoothed". */
+	distanceMode?: string;
 };
 
 export type Resolved = {
