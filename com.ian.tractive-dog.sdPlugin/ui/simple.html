@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<title>Pet settings</title>
+		<meta charset="utf-8" />
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+	</head>
+	<body>
+		<sdpi-item label="Pet">
+			<sdpi-select setting="dogName" placeholder="First pet on the account" datasource="getPets" hot-reload loading="Fetching your pets…"></sdpi-select>
+		</sdpi-item>
+		<sdpi-item>
+			<details class="sdpi-item-value">
+				<summary>Notes</summary>
+				
+				<p>Find pet: press to switch the light on or off (it goes off by itself after 5 minutes); hold for a second to beep for 30 seconds, press to stop. The tracker acts on it when it next connects, which can take a moment in power-saving mode.</p>
+				<p>The Tractive login and property file are set on the Location action.</p>
+			</details>
+		</sdpi-item>
+	</body>
+</html>

@@ -1,0 +1,378 @@
+{
+	"Name": "Tractive Pet Status",
+	"Version": "0.6.3.0",
+	"Author": "Ian",
+	"Actions": [
+		{
+			"Name": "Location",
+			"UUID": "com.ian.tractive-dog.status",
+			"Icon": "imgs/actions/status/icon",
+			"Tooltip": "Where the pet is and how far it has gone today. Press to refresh.",
+			"PropertyInspectorPath": "ui/location.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/status/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Map",
+			"UUID": "com.ian.tractive-dog.map",
+			"Icon": "imgs/actions/map/icon",
+			"Tooltip": "Today's heatmap of where the pet has been, and the distance. Press to refresh.",
+			"PropertyInspectorPath": "ui/location.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/map/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "All pets map",
+			"UUID": "com.ian.tractive-dog.pack",
+			"Icon": "imgs/actions/pack/icon",
+			"Tooltip": "Every pet on one map, each in its own colour, with today's trails. Press to refresh.",
+			"PropertyInspectorPath": "ui/pack.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/pack/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Live mode",
+			"UUID": "com.ian.tractive-dog.live",
+			"Icon": "imgs/actions/live/icon",
+			"Tooltip": "Switches the tracker's Live mode on or off, and shows whether it's on.",
+			"PropertyInspectorPath": "ui/live.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Live mode on/off",
+					"Touch": "Live mode on/off"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/live/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Health overview",
+			"UUID": "com.ian.tractive-dog.health",
+			"Icon": "imgs/actions/health/icon",
+			"Tooltip": "Activity ring and four health lights. Press to refresh.",
+			"PropertyInspectorPath": "ui/refresh.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/health/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Activity",
+			"UUID": "com.ian.tractive-dog.activity",
+			"Icon": "imgs/actions/activity/icon",
+			"Tooltip": "Active minutes against the daily goal. Press to refresh.",
+			"PropertyInspectorPath": "ui/refresh.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/activity/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Sleep",
+			"UUID": "com.ian.tractive-dog.sleep",
+			"Icon": "imgs/actions/sleep/icon",
+			"Tooltip": "Today on a 24-hour clock: sleep, rest and activity. Press to refresh.",
+			"PropertyInspectorPath": "ui/refresh.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/sleep/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Heart",
+			"UUID": "com.ian.tractive-dog.heart",
+			"Icon": "imgs/actions/heart/icon",
+			"Tooltip": "Resting heart rate status. Press to refresh.",
+			"PropertyInspectorPath": "ui/refresh.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/heart/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Breathing",
+			"UUID": "com.ian.tractive-dog.breathing",
+			"Icon": "imgs/actions/breathing/icon",
+			"Tooltip": "Resting breathing rate status. Press to refresh.",
+			"PropertyInspectorPath": "ui/refresh.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/breathing/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Scratching",
+			"UUID": "com.ian.tractive-dog.scratching",
+			"Icon": "imgs/actions/scratching/icon",
+			"Tooltip": "Scratching status. Press to refresh.",
+			"PropertyInspectorPath": "ui/refresh.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/scratching/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Barking",
+			"UUID": "com.ian.tractive-dog.barking",
+			"Icon": "imgs/actions/barking/icon",
+			"Tooltip": "Barking status. Press to refresh.",
+			"PropertyInspectorPath": "ui/refresh.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/barking/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Tracker battery",
+			"UUID": "com.ian.tractive-dog.battery",
+			"Icon": "imgs/actions/battery/icon",
+			"Tooltip": "The tracker's battery level. Press to refresh.",
+			"PropertyInspectorPath": "ui/refresh.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/battery/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Tracker info",
+			"UUID": "com.ian.tractive-dog.info",
+			"Icon": "imgs/actions/info/icon",
+			"Tooltip": "The tracker's model, edition and firmware version. Press to refresh.",
+			"PropertyInspectorPath": "ui/refresh.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Push": "Refresh now",
+					"Touch": "Refresh now"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/info/key",
+					"ShowTitle": false
+				}
+			]
+		},
+		{
+			"Name": "Find pet",
+			"UUID": "com.ian.tractive-dog.find",
+			"Icon": "imgs/actions/find/icon",
+			"Tooltip": "Press to switch the tracker's light on or off; hold to make it beep.",
+			"PropertyInspectorPath": "ui/simple.html",
+			"Controllers": [
+				"Keypad",
+				"Encoder"
+			],
+			"Encoder": {
+				"layout": "layouts/canvas.json",
+				"TriggerDescription": {
+					"Rotate": "Right: beep. Left: stop",
+					"Push": "Light on or off",
+					"Touch": "Light on or off"
+				}
+			},
+			"UserTitleEnabled": false,
+			"States": [
+				{
+					"Image": "imgs/actions/find/key",
+					"ShowTitle": false
+				}
+			]
+		}
+	],
+	"Category": "Tractive Pet Status",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "Shows a Tractive-tracked pet's location, health and tracker battery, and finds it with the tracker's light and beeper.",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24",
+		"Debug": "enabled"
+	},
+	"UUID": "com.ian.tractive-dog"
+}

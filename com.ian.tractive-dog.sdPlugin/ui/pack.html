@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<title>All pets map</title>
+		<meta charset="utf-8" />
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+	</head>
+	<body>
+		
+		
+		<sdpi-item label="Refresh (min)">
+			<sdpi-textfield setting="intervalMinutes" default="2" pattern="^[0-9]+(\.[0-9]+)?$" placeholder="2; 0 = only when pressed" required></sdpi-textfield>
+		</sdpi-item>
+
+		<sdpi-heading>All keys</sdpi-heading>
+		<sdpi-item label="Property file">
+			<sdpi-textfield setting="propertyFile" global placeholder="Optional: path to a GeoJSON file"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="Request gap (ms)">
+			<sdpi-textfield setting="requestSpacingMs" global pattern="^[0-9]*$" placeholder="1000; 0 = no delay"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="Tractive email">
+			<sdpi-textfield setting="email" global placeholder="Blank: use tractive-mcp's login"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="Password">
+			<sdpi-password setting="password" global placeholder="Blank: use tractive-mcp's login"></sdpi-password>
+		</sdpi-item>
+
+		<sdpi-item>
+			<details class="sdpi-item-value">
+				<summary>Notes</summary>
+				<p>Every pet on the account on one map, each in its own colour (in the order Tractive lists them), with a dot carrying the pet&#39;s initial and today&#39;s trail. The names below the map are in the same colours. A hollow dot means that pet&#39;s tracker is off; &quot;!&quot; means outside or in a forbidden area, and the frame turns amber or red. The map is the first pet&#39;s zones, or the property file.</p>
+				<p>Request gap: the pause between requests to Tractive, shared by all keys. Tractive refuses bursts of requests (HTTP 429), which is why it defaults to 1000 ms; lower it to fill the keys faster, or 0 for no pause. A refused request is retried after a wait either way.</p>
+				<p>Press to refresh now. With a refresh of 0 the key only updates when pressed.</p>
+			</details>
+		</sdpi-item>
+	</body>
+</html>
