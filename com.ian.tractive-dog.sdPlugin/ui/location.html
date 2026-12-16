@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<title>Location settings</title>
+		<meta charset="utf-8" />
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+	</head>
+	<body>
+		<sdpi-item label="Pet">
+			<sdpi-select setting="dogName" placeholder="First pet on the account" datasource="getPets" hot-reload loading="Fetching your pets…"></sdpi-select>
+		</sdpi-item>
+		<sdpi-item label="Photo">
+			<sdpi-checkbox setting="showPhoto" default="true" label="Show the pet's photo"></sdpi-checkbox>
+		</sdpi-item>
+		<sdpi-item label="Refresh (min)">
+			<sdpi-textfield setting="intervalMinutes" default="2" pattern="^[0-9]+(\.[0-9]+)?$" placeholder="2; 0 = only when pressed" required></sdpi-textfield>
+		</sdpi-item>
+
+		<sdpi-heading>All keys</sdpi-heading>
+		<sdpi-item label="Property file">
+			<sdpi-textfield setting="propertyFile" global placeholder="Optional: path to a GeoJSON file"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="Request gap (ms)">
+			<sdpi-textfield setting="requestSpacingMs" global pattern="^[0-9]*$" placeholder="1000; 0 = no delay"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="Tractive email">
+			<sdpi-textfield setting="email" global placeholder="Blank: use tractive-mcp's login"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="Password">
+			<sdpi-password setting="password" global placeholder="Blank: use tractive-mcp's login"></sdpi-password>
+		</sdpi-item>
+
+		<sdpi-item>
+			<details class="sdpi-item-value">
+				<summary>Notes</summary>
+				<p>Request gap: the pause between requests to Tractive, shared by all keys. Tractive refuses bursts of requests (HTTP 429), which is why it defaults to 1000 ms; lower it to fill the keys faster, or 0 for no pause. A refused request is retried after a wait either way.</p>
+				<p>Press to refresh now. With a refresh of 0 the key only updates when pressed, so it can't warn you of an escape.</p>
+				<p>Without a property file, the map and the warnings come from the pet's zones in the Tractive app: the home safe zone is the boundary and danger zones are forbidden. A property file (GeoJSON) adds a precise boundary, named areas and gates; see the README.</p>
+				<p>Amber: at the boundary, a gate or next to a forbidden area. Red: outside, or in a forbidden area. Grey: no fix for 30 minutes. Purple, with a crossed-out tracker: the tracker is off the pet (from Tractive&#39;s activity timeline, which reaches Tractive every few hours; a later GPS fix outdoors clears it).</p>
+				<p>While a Live mode key shows Live mode on for this pet, the key refreshes every 15 seconds.</p>
+			</details>
+		</sdpi-item>
+	</body>
+</html>

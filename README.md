@@ -1,0 +1,152 @@
+# Tractive pet status for Stream Deck
+
+A Stream Deck plugin for pets (dogs, cats, or both) with Tractive GPS trackers. Every action works on a key or a
+Stream Deck + dial, and each key picks its pet from the pets on your Tractive account (the
+first one unless you choose). Each
+action shows one thing; press a key (or a dial) to refresh it.
+
+| Action | What it shows |
+|---|---|
+| **Location** | Photo, name, where the pet is, today's distance and the time of the last fix |
+| **Map** | Today's heatmap over your zones, the pet's position and today's distance |
+| **All pets map** | Every pet on the account on one map, each in its own colour with its initial, the latest stretch of each trail, and the names below in the same colours |
+| **Live mode** | Press to switch the tracker's Live mode on or off; red with the time left while it's on |
+| **Activity** | Active minutes as a ring that turns from red to green as it nears the daily goal |
+| **Sleep** | Hours asleep, with the day drawn as a 24-hour clock (sleep, rest, active, tracker off) |
+| **Heart** | Resting heart rate status |
+| **Breathing** | Resting breathing rate status |
+| **Scratching** | Scratching status |
+| **Barking** | Barking status (dogs; other pets show *Dogs only*) |
+| **Health overview** | Activity ring plus four status dots (optional) |
+| **Tracker battery** | Battery level; a lightning bolt while charging; Tractive's battery rating (such as *full*) and power saving; red and a flash at 20 % |
+| **Tracker info** | The tracker's firmware version and build, model and edition, and the time of its last report |
+| **Find pet** | Press: light (off after 5 min). Hold: beep (30 s). Dial: turn right to beep, left to stop |
+
+Tractive gives heart rate, breathing, scratching and barking as a status (normal, elevated, and
+so on), not as numbers, so that is what the keys draw. For the first weeks with a new tracker
+Tractive is still learning what's normal, and the keys say so. Just after midnight, until the
+day's first sync, the keys show *Not synced yet* in grey. Health data reaches Tractive only
+every few hours. The full health reply is logged once per pet per session, under *Health*.
+
+Windows only. Not affiliated with Tractive or Elgato. It uses Tractive's unofficial API, the same
+one the aiotractive library uses, so a change at Tractive can break it.
+
+## Where "where" comes from
+
+By default the plugin uses only what's in your Tractive account:
+
+- Your **Home** safe zone is the boundary. Other safe zones are named areas; **danger** zones are
+  forbidden areas. Without any zones, a circle of 50 m round the home point is used.
+- A Wi-Fi fix means the tracker is on your home Wi-Fi, so it shows as *At home*.
+
+For more detail, point **Property file** (on any Location or Map key; shared by all keys) at a
+GeoJSON file of your own:
+
+- one Polygon with `"role": "boundary"` (and a `name`),
+- named Polygons or MultiPolygons for areas (`name`, optionally `id`, `kind`, `"forbidden": true`),
+- Points with `"role": "gate"` and a `name` for gates.
+
+`scripts/make_property_file.py` builds one from a boundary file and an areas file (needs
+shapely). Keep the file outside this repository if it describes a private property. The plugin
+reloads it when it changes.
+
+### Colours
+
+Dark when all is well; **amber** at the boundary, at a gate or next to a forbidden area; **red**
+outside the boundary or inside a forbidden area (the key also flashes the Stream Deck alert
+once); **grey** when there's been no fix for 30 minutes (not counting home Wi-Fi, which reports
+rarely); **purple** with a crossed-out tracker when the tracker is off the pet. A GPS fix outside the boundary counts as an escape only if it's further out than 5 m or
+its own uncertainty (up to 30 m).
+
+### Tracker off
+
+Tractive's activity timeline marks the times the tracker isn't on the pet. When the latest stretch
+is "off", the Location and Map keys turn purple and say since when; on the All pets map that pet's
+dot and legend dot are hollow. The timeline only reaches Tractive every few hours (with the
+activity data), so this can be late; a GPS fix outdoors after it clears the mark.
+
+### Live mode
+
+Tractive reports Live mode only on its push channel, so while a Live mode key is on the deck the
+plugin keeps that connection open. While Live mode is on, Location, Map and All pets keys for that
+pet refresh every 15 seconds. Live mode uses much more battery, and Tractive ends it by itself.
+
+### Requests
+
+All requests to Tractive go through one queue, at least 1 second apart by default (aiotractive uses 2 s;
+1 s works in practice; *Request gap* changes this; 0 = no pause),
+and keys asking for the same thing at the same time share one request. So when the Stream Deck
+wakes up with many keys, they fill in one after another instead of all getting *429 Too Many
+Requests*. If Tractive still answers 429, everything waits (as long as Tractive asks, or 10, 30,
+then 60 seconds) and tries again.
+
+## Install
+
+Double-click `dist\com.ian.tractive-dog.streamDeckPlugin`. Then, in the Stream Deck app, find
+the actions in the **Tractive Pet Status** category and drag them onto keys or dials.
+
+For development, link the folder instead (needs Node.js 24 and npm):
+
+```powershell
+npm install
+npm run build
+npx streamdeck link com.ian.tractive-dog.sdPlugin
+```
+
+then restart the Stream Deck app. After changing the code: `npm run build`, then
+`npx streamdeck restart com.ian.tractive-dog`. Don't install the packaged file and link the
+folder at the same time.
+
+## Login
+
+The plugin looks for your Tractive login in this order:
+
+1. Email and password on a Location or Map key (shared by all keys, stored in Stream Deck's
+   global settings).
+2. The `TRACTIVE_EMAIL` and `TRACTIVE_PASSWORD` environment variables.
+3. tractive-mcp's saved login, `%USERPROFILE%\.config\tractive-mcp\credentials.json`.
+
+## Settings
+
+| Setting | Default | Notes |
+|---|---|---|
+| Pet | First pet on the account | Picked from your account's pets. |
+| Photo | On | Location only. The profile photo from the Tractive app, if it has one. |
+| Refresh (min) | 2 (location), 10 (others) | 0 = only when pressed. A location key set to 0 can't warn you of an escape. |
+| Property file | none | Location and Map, shared by all keys. See above. |
+| Request gap (ms) | 1000 | Location, Map and All pets map, shared by all keys. Pause between requests to Tractive; 0 = none. |
+
+The settings panel loads Elgato's sdpi-components from the web, so it needs an internet
+connection.
+
+## How it works
+
+- Distance today: all fixes since local midnight, with jitter filtered out. The trail only moves
+  on once a fix is further from the last counted point than the two fixes' combined uncertainty
+  (8 to 30 m), and impossible jumps from poor fixes are dropped. The tracker only reports every
+  minute or so unless Live mode is on, so this underestimates what the pet really covered.
+- Heatmap: each outdoor GPS fix (uncertainty up to 25 m) counts for the time until the next fix,
+  up to 15 minutes, so the hot spots are where the pet spent time, not where it reported most.
+
+## Development
+
+`npm test`, `npm run typecheck`, `npm run preview` (writes PNGs to `previews/`; set
+`PROPERTY_FILE`, `ZONES_FILE` and `FIXES_FILE` to preview real data), `npm run icons`,
+`npm run pack`.
+
+| File | What it does |
+|---|---|
+| `src/tractive.ts` | Tractive API client and login lookup |
+| `src/geo.ts` | Where a fix is; distance covered |
+| `src/geo-source.ts` | Zones from Tractive geofences or a property file |
+| `src/tracker.ts` | Is the tracker off the pet? |
+| `src/live.ts` | Live mode state from Tractive's push channel |
+| `src/pets.ts` | Shared caches, so several keys don't multiply requests |
+| `src/render.ts`, `src/health-render.ts` | Draw the keys and dials as SVG |
+| `src/actions/` | The Stream Deck actions |
+
+Logs are written to the plugin's `logs` folder.
+
+## Licence
+
+Copyright © 2026 Ian Macdonald. GPL-3.0-or-later; see [LICENSE](LICENSE).

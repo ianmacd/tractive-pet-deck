@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-GB">
+	<head>
+		<title>Pet settings</title>
+		<meta charset="utf-8" />
+		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+	</head>
+	<body>
+		<sdpi-item label="Pet">
+			<sdpi-select setting="dogName" placeholder="First pet on the account" datasource="getPets" hot-reload loading="Fetching your pets…"></sdpi-select>
+		</sdpi-item>
+		<sdpi-item label="Refresh (min)">
+			<sdpi-textfield setting="intervalMinutes" default="10" pattern="^[0-9]+(\.[0-9]+)?$" placeholder="10; 0 = only when pressed" required></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item>
+			<details class="sdpi-item-value">
+				<summary>Notes</summary>
+				<p>Press to refresh now. Tractive syncs health data from the tracker every few hours, so it can lag behind the pet's location.</p>
+				<p>Heart, breathing, scratching and barking are statuses, not numbers. A new tracker spends its first days learning the pet's normal.</p>
+			</details>
+		</sdpi-item>
+	</body>
+</html>
