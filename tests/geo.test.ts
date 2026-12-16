@@ -53,17 +53,32 @@ describe("place, with Tractive zones only", () => {
 
 describe("distanceCovered", () => {
 	const gps = (lat: number, lon: number, time = 0, accuracy = 3): Fix => ({ lat, lon, time, accuracy, sensor: "GPS" });
-	it("ignores jitter within the fixes' uncertainty", () => {
+	it("smoothed: ignores jitter within the fixes' uncertainty; app: counts it, as Tractive does", () => {
 		const fixes = Array.from({ length: 50 }, (_, i) => gps(54.008 + (i % 2) * 0.00003, -4.01, i * 60));
-		expect(distanceCovered(fixes)).toBe(0);
+		expect(distanceCovered(fixes, "smoothed")).toBe(0);
+		expect(distanceCovered(fixes, "app")).toBeGreaterThan(150);
+	});
+	it("app: adds every step, so dense fixes on a curve aren't cut short", () => {
+		// A 100 m-radius half circle, a fix every 5 m: the smoothed sum cuts the corners.
+		const fixes = Array.from({ length: 64 }, (_, i) => {
+			const a = (Math.PI * i) / 63;
+			return gps(54.008 + (100 * Math.sin(a)) / 110_574, -4.01 + (100 * (1 - Math.cos(a))) / (111_320 * Math.cos((54.008 * Math.PI) / 180)), i * 3, 3);
+		});
+		expect(distanceCovered(fixes, "app")).toBeGreaterThan(310);
+		expect(distanceCovered(fixes, "smoothed")).toBeLessThan(distanceCovered(fixes, "app"));
 	});
 	it("adds up real movement", () => {
 		const d = distanceCovered([gps(54.008, -4.01, 0), gps(54.009, -4.01, 120), gps(54.01, -4.01, 240)]);
 		expect(d).toBeGreaterThan(220);
 		expect(d).toBeLessThan(225);
 	});
-	it("drops an impossible jump from a poor fix", () => {
-		expect(distanceCovered([gps(54.008, -4.01, 0), gps(54.02, -4.01, 10, 40), gps(54.0081, -4.01, 60)])).toBeLessThan(20);
+	it("drops an impossible jump there and straight back, in both modes", () => {
+		const fixes = [gps(54.008, -4.01, 0), gps(54.02, -4.01, 10, 40), gps(54.0081, -4.01, 20)];
+		expect(distanceCovered(fixes, "smoothed")).toBeLessThan(20);
+		expect(distanceCovered(fixes, "app")).toBeLessThan(20);
+	});
+	it("app: keeps a fast but real move (it doesn't come back)", () => {
+		expect(distanceCovered([gps(54.008, -4.01, 0), gps(54.01, -4.01, 10), gps(54.0101, -4.01, 20)], "app")).toBeGreaterThan(220);
 	});
 });
 

@@ -168,16 +168,60 @@ export function place(prop: Property, fix: Fix): Placement {
 }
 
 /**
- * Distance covered, with GPS jitter filtered out: the trail only moves on once a fix is further
- * from the last accepted point than the two fixes' combined uncertainty (between MIN_STEP_M and
- * MAX_STEP_UNCERTAINTY_M), and hops faster than a pet can run are dropped as glitches.
+ * How today's distance is worked out:
+ * - "app": like the Tractive app, the straight lines between consecutive fixes added up, leaving
+ *   out only lone fixes that jump away faster than a pet can run and straight back (glitches).
+ * - "smoothed": GPS wobble filtered out as well: the trail only moves on once a fix is further from
+ *   the last counted point than the two fixes' combined uncertainty (between MIN_STEP_M and
+ *   MAX_STEP_UNCERTAINTY_M). Lower than the app, as it also cuts corners, most with dense fixes
+ *   (Live mode); but a resting pet doesn't gather distance from drift.
  */
+export type DistanceMode = "app" | "smoothed";
+
+export function distanceMode(v: unknown): DistanceMode {
+	return v === "smoothed" ? "smoothed" : "app";
+}
+
 export const MIN_STEP_M = 8;
 export const MAX_STEP_UNCERTAINTY_M = 30;
 export const MAX_SPEED_MS = 15;
 
-export function distanceCovered(fixes: Fix[]): number {
+export function distanceCovered(fixes: Fix[], mode: DistanceMode = "app"): number {
 	const sorted = [...fixes].sort((a, b) => a.time - b.time);
+	return mode === "smoothed" ? smoothed(sorted) : summed(withoutGlitches(sorted));
+}
+
+function speed(a: Fix, b: Fix): number {
+	const dt = b.time - a.time;
+	const d = haversineM(a.lat, a.lon, b.lat, b.lon);
+	return dt > 0 ? d / dt : d > 0 ? Infinity : 0;
+}
+
+/** Drops lone fixes that leap away impossibly fast and come straight back. */
+export function withoutGlitches(sorted: Fix[]): Fix[] {
+	const out: Fix[] = [];
+	for (let i = 0; i < sorted.length; i++) {
+		const prev = out[out.length - 1];
+		const cur = sorted[i]!;
+		const next = sorted[i + 1];
+		if (prev && next && speed(prev, cur) > MAX_SPEED_MS && speed(cur, next) > MAX_SPEED_MS) {
+			const out1 = haversineM(prev.lat, prev.lon, cur.lat, cur.lon);
+			const back = haversineM(cur.lat, cur.lon, next.lat, next.lon);
+			const direct = haversineM(prev.lat, prev.lon, next.lat, next.lon);
+			if (direct < 0.5 * (out1 + back)) continue; // there and straight back: a glitch
+		}
+		out.push(cur);
+	}
+	return out;
+}
+
+function summed(sorted: Fix[]): number {
+	let total = 0;
+	for (let i = 1; i < sorted.length; i++) total += haversineM(sorted[i - 1]!.lat, sorted[i - 1]!.lon, sorted[i]!.lat, sorted[i]!.lon);
+	return total;
+}
+
+function smoothed(sorted: Fix[]): number {
 	let anchor: Fix | undefined;
 	let total = 0;
 	for (const f of sorted) {
