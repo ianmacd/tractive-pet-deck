@@ -119,11 +119,21 @@ export class TractiveClient {
 	private readonly inFlight = new Map<string, Promise<unknown>>();
 
 	private log: (m: string) => void = () => undefined;
+	/** Told whether Tractive accepted a sign-in. */
+	private loginResult: (ok: boolean) => void = () => undefined;
+	/** A login Tractive refused, and when: not tried again for a while, so as not to lock the account. */
+	private refused: { key: string; at: number } | undefined;
+
+	static readonly REFUSED_RETRY_MS = 10 * 60_000;
 
 	constructor(readonly queue = new RequestQueue()) {}
 
 	setLog(log: (m: string) => void): void {
 		this.log = log;
+	}
+
+	onLoginResult(f: (ok: boolean) => void): void {
+		this.loginResult = f;
 	}
 
 	async request<T>(creds: Credentials, uri: string, params?: Record<string, string | number>, base = API): Promise<T> {
@@ -168,6 +178,10 @@ export class TractiveClient {
 	private async authenticate(creds: Credentials): Promise<Token> {
 		const now = Date.now() / 1000;
 		if (this.token && this.tokenFor === creds.email && this.token.expiresAt - now > 3600) return this.token;
+		const key = `${creds.email}\0${creds.password}`;
+		if (this.refused?.key === key && Date.now() - this.refused.at < TractiveClient.REFUSED_RETRY_MS) {
+			throw new TractiveError(`Tractive refused the login (${creds.source})`, 401);
+		}
 		// Many keys at once: sign in only once.
 		if (!this.signingIn) this.signingIn = this.signIn(creds).finally(() => (this.signingIn = undefined));
 		return this.signingIn;
@@ -179,11 +193,17 @@ export class TractiveClient {
 			headers: this.base(),
 			body: JSON.stringify({ platform_email: creds.email, platform_token: creds.password, grant_type: "tractive" }),
 		});
-		if (res.status === 401 || res.status === 403) throw new TractiveError(`Tractive refused the login (${creds.source})`, res.status);
+		if (res.status === 401 || res.status === 403) {
+			this.refused = { key: `${creds.email}\0${creds.password}`, at: Date.now() };
+			this.loginResult(false);
+			throw new TractiveError(`Tractive refused the login (${creds.source})`, res.status);
+		}
 		if (!res.ok) throw new TractiveError(`Sign-in failed: ${res.status} ${res.statusText}`, res.status);
 		const body = (await res.json()) as { user_id: string; access_token: string; expires_at: number };
 		this.token = { userId: body.user_id, accessToken: body.access_token, expiresAt: body.expires_at };
 		this.tokenFor = creds.email;
+		this.refused = undefined;
+		this.loginResult(true);
 		return this.token;
 	}
 

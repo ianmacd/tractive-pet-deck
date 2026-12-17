@@ -442,6 +442,32 @@ export function findKeyBody(s: FindState): string {
 	return parts.join("");
 }
 
+// --- No login ------------------------------------------------------------------------------
+
+/** A key glyph: ring and bit, centred on (cx, cy). */
+function keyGlyph(cx: number, cy: number, colour: string): string {
+	return [
+		`<circle cx="${cx - 14}" cy="${cy}" r="11" fill="none" stroke="${colour}" stroke-width="6"/>`,
+		`<path d="M${cx - 3} ${cy}H${cx + 24}M${cx + 14} ${cy}v9M${cx + 22} ${cy}v7" fill="none" stroke="${colour}" stroke-width="6" stroke-linecap="round"/>`,
+	].join("");
+}
+
+/** Shown on every key while there's no Tractive login, or Tractive refuses it. */
+export function loginKeyBody(problem: "missing" | "refused"): string {
+	const refused = problem === "refused";
+	const colour = refused ? "#FF6B6B" : "#F5B942";
+	const parts = [`<rect width="${S}" height="${S}" fill="#1D1F22"/>`, keyGlyph(C, 34, colour)];
+	const lines = refused ? ["Tractive", "login refused"] : ["Add Tractive", "login"];
+	lines.forEach((l, i) => parts.push(t(C, 78 + i * 20, 18, 700, "#FFFFFF", l)));
+	const hint = refused ? ["Check email and", "password"] : ["in a Location", "key's settings"];
+	hint.forEach((l, i) => parts.push(t(C, 118 + i * 14, 12, 600, "#AEB8C2", l)));
+	return parts.join("");
+}
+
+export function loginDialDetail(problem: "missing" | "refused"): string {
+	return problem === "refused" ? "Refused. Check the email and password" : "Add it in a Location key's settings";
+}
+
 // --- Wrapping -------------------------------------------------------------------------------
 
 export function keySvg(body: string): string {

@@ -14,6 +14,8 @@ import streamDeck, {
 	type WillDisappearEvent,
 } from "@elgato/streamdeck";
 
+import { dialSvg, keySvg, loginDialDetail, loginKeyBody } from "../health-render";
+import { loginProblem } from "../login";
 import { firstPetName, listPets } from "../pets";
 
 import type { JsonObject, JsonValue } from "@elgato/utils";
@@ -136,10 +138,21 @@ export abstract class BasePetAction<S extends BaseSettings & JsonObject, I exten
 		return this.instances.get(inst.action.id) === inst;
 	}
 
-	protected async show(inst: I, keySvg: string, dialSvg: string): Promise<void> {
+	/** Draws every key again, e.g. when the login turns up or goes missing. */
+	redrawAll(): void {
+		for (const inst of this.instances.values()) void this.draw(inst);
+	}
+
+	protected async show(inst: I, keyArt: string, dialArt: string): Promise<void> {
 		if (!this.live(inst)) return;
+		const problem = loginProblem();
+		if (problem) {
+			const body = loginKeyBody(problem);
+			keyArt = keySvg(body);
+			dialArt = dialSvg(body, "Tractive login", loginDialDetail(problem));
+		}
 		try {
-			const uri = `data:image/svg+xml,${encodeURIComponent(inst.target === "dial" ? dialSvg : keySvg)}`;
+			const uri = `data:image/svg+xml,${encodeURIComponent(inst.target === "dial" ? dialArt : keyArt)}`;
 			if (inst.action.isDial()) await inst.action.setFeedback({ canvas: uri });
 			else await inst.action.setImage(uri);
 		} catch (e) {

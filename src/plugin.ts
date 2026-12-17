@@ -8,7 +8,8 @@ import { LiveAction } from "./actions/live";
 import { PackAction } from "./actions/pack";
 import { ActivityAction, BarkingAction, BreathingAction, HealthOverviewAction, HeartAction, ScratchingAction, SleepAction } from "./actions/health";
 import { distanceMode } from "./geo";
-import { setDistanceMode, setGlobalLogin, setPropertyFile, setRequestLog, setRequestSpacing } from "./pets";
+import { onLoginChange } from "./login";
+import { checkLogin, setDistanceMode, setGlobalLogin, setPropertyFile, setRequestLog, setRequestSpacing } from "./pets";
 import { spacingFrom } from "./tractive";
 import type { GlobalSettings } from "./settings";
 
@@ -33,6 +34,9 @@ const actions = [
 	new InfoAction(),
 ];
 for (const a of actions) streamDeck.actions.registerAction(a);
+onLoginChange(() => {
+	for (const a of actions) a.redrawAll();
+});
 
 function apply(s: GlobalSettings): void {
 	setGlobalLogin(s);
@@ -43,8 +47,10 @@ function apply(s: GlobalSettings): void {
 
 streamDeck.settings.onDidReceiveGlobalSettings<GlobalSettings>((ev) => {
 	apply(ev.settings);
+	void checkLogin();
 	for (const a of actions) a.refreshAll();
 });
 
 await streamDeck.connect();
 apply(await streamDeck.settings.getGlobalSettings<GlobalSettings>());
+void checkLogin();

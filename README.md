@@ -101,10 +101,31 @@ folder at the same time.
 
 The plugin looks for your Tractive login in this order:
 
-1. Email and password on a Location or Map key (shared by all keys, stored in Stream Deck's
-   global settings).
+1. Email and password on a Location, Map or All pets map key (shared by all keys, stored in
+   Stream Deck's global settings on that PC).
 2. The `TRACTIVE_EMAIL` and `TRACTIVE_PASSWORD` environment variables.
 3. tractive-mcp's saved login, `%USERPROFILE%\.config\tractive-mcp\credentials.json`.
+
+Until it finds one, every key shows **Add Tractive login** instead of its usual display. If
+Tractive turns the login down, the keys say **Tractive login refused**; the plugin then waits ten
+minutes before trying the same login again, so as not to get the account locked. Changing the
+email or password tries again at once.
+
+## Using it on another PC
+
+The login and the other "All keys" settings belong to the PC, not to the plugin file, so a
+fresh install starts without them:
+
+1. Install `com.ian.tractive-dog.streamDeckPlugin` (double-click it). Stream Deck 7.1 or later.
+2. Drag a **Location** action onto a key and select it. The settings panel needs an internet
+   connection.
+3. Under "All keys", enter the Tractive email and password. Use the account that owns the pets,
+   or your own account if the pets have been shared with you in the Tractive app.
+4. Pick the pet. The other keys fill in within a few seconds.
+
+Leave the property file blank unless that PC has its own copy. If the keys still don't work,
+the plugin's log is in
+`%APPDATA%\Elgato\StreamDeck\Plugins\com.ian.tractive-dog.sdPlugin\logs\`.
 
 ## Settings
 
@@ -142,6 +163,7 @@ connection.
 | File | What it does |
 |---|---|
 | `src/tractive.ts` | Tractive API client and login lookup |
+| `src/login.ts` | Whether there's a working login; keys show how to add one when not |
 | `src/geo.ts` | Where a fix is; distance covered |
 | `src/geo-source.ts` | Zones from Tractive geofences or a property file |
 | `src/tracker.ts` | Is the tracker off the pet? |
