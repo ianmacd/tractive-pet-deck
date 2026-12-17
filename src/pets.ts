@@ -8,6 +8,7 @@ import { trackerOffSince, timelineOf } from "./tracker";
 import { type DistanceMode, type Fix, type Property, type Pt, distanceCovered, isWifi, place, toXY } from "./geo";
 import { type Geofence, fromGeoJson, fromGeofences } from "./geo-source";
 import type { Reading } from "./render";
+import { loginProblem, setLoginProblem } from "./login";
 import { type TrackerStatus, type Credentials, type HealthOverview, type Pet, TractiveClient, TractiveError, findCredentials } from "./tractive";
 
 const PETS_TTL_MS = 60 * 60_000;
@@ -60,11 +61,25 @@ export async function propertyFor(pet: Pet, log: (m: string) => void): Promise<P
 	return prop;
 }
 
+let settingsLoaded: () => void = () => undefined;
+/** Keys can ask for data before Stream Deck has handed over the global settings: wait for them. */
+const settingsReady = new Promise<void>((resolve) => (settingsLoaded = resolve));
+
+client.onLoginResult((ok) => setLoginProblem(ok ? undefined : "refused"));
+
 export function setGlobalLogin(s: { email?: string; password?: string }): void {
 	if (s.email !== globalLogin.email || s.password !== globalLogin.password) {
 		globalLogin = { email: s.email, password: s.password };
 		pets = undefined;
+		// A new login deserves a try.
+		if (loginProblem() === "refused") setLoginProblem(undefined);
 	}
+	settingsLoaded();
+}
+
+/** Looks for a login without asking Tractive, so keys that don't fetch anything can say so too. */
+export async function checkLogin(): Promise<void> {
+	await creds().catch(() => undefined);
 }
 
 let distanceModeSetting: DistanceMode = "app";
@@ -89,8 +104,13 @@ export function tractiveClient(): TractiveClient {
 }
 
 export async function creds(): Promise<Credentials> {
+	await Promise.race([settingsReady, new Promise((r) => setTimeout(r, 5_000))]);
 	const c = await findCredentials(globalLogin);
-	if (!c) throw new TractiveError("No Tractive login. Add it in the key's settings.");
+	if (!c) {
+		setLoginProblem("missing");
+		throw new TractiveError("No Tractive login. Add it in a Location key's settings.");
+	}
+	if (loginProblem() === "missing") setLoginProblem(undefined);
 	return c;
 }
 
