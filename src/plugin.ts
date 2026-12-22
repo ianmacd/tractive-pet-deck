@@ -9,7 +9,7 @@ import { PackAction } from "./actions/pack";
 import { ActivityAction, BarkingAction, BreathingAction, HealthOverviewAction, HeartAction, ScratchingAction, SleepAction } from "./actions/health";
 import { distanceMode } from "./geo";
 import { onLoginChange } from "./login";
-import { checkLogin, setDistanceMode, setGlobalLogin, setPropertyFile, setRequestLog, setRequestSpacing } from "./pets";
+import { checkLogin, setDistanceMode, setGlobalLogin, setPropertyFile, setRequestLog, setRequestSpacing, startRecording } from "./pets";
 import { spacingFrom } from "./tractive";
 import type { GlobalSettings } from "./settings";
 
@@ -54,3 +54,4 @@ streamDeck.settings.onDidReceiveGlobalSettings<GlobalSettings>((ev) => {
 await streamDeck.connect();
 apply(await streamDeck.settings.getGlobalSettings<GlobalSettings>());
 void checkLogin();
+startRecording((m) => tractiveLog.warn(m));
