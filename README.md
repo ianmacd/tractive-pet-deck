@@ -92,9 +92,9 @@ pet refresh every 15 seconds. Live mode uses much more battery, and Tractive end
 ### Starting Live mode by itself
 
 With **Start Live mode** set (on a Live mode, Location, Map or All pets key; shared by all keys), the
-plugin starts Live mode when a pet is **red**, or also when it has been **amber** for a while (2 minutes
-unless you change *Amber for*; 0 = at once). It's off by default. The key itself still turns amber at
-once; only Live mode waits. While it's on, every pet on the account is checked once a minute, even if
+plugin starts Live mode as soon as a pet is **red**, or also as soon as it's **amber**. It's off by
+default. There's no wait on amber, because outside Live mode the next position can be many minutes
+away; Live mode soon shows whether the pet is lingering or just passing. While it's on, every pet on the account is checked once a minute, even if
 no key for it is showing. How soon trouble is noticed depends on how often the tracker reports
 outside Live mode.
 
@@ -110,7 +110,7 @@ It's safe with several Stream Decks on one account:
   stop it: that press was most likely meant to start it.
 
 If Live mode runs out while the pet is still red, it's started again. For amber that happens at most
-three times per spell, so a pet asleep by the fence doesn't flatten its battery.
+three times, at least 3 minutes apart, until the pet has been clear for 5 minutes, so a pet asleep by the fence doesn't flatten its battery.
 
 ### Requests
 
@@ -181,7 +181,6 @@ the plugin's log is in
 | Refresh (min) | 2 (location), 10 (others) | 0 = only when pressed. A location key set to 0 can't warn you of an escape. |
 | Property file | none | Location and Map, shared by all keys. See above. |
 | Start Live mode | Only when a key is pressed | Live mode, Location, Map and All pets map, shared by all keys. Or when a pet is red, or amber or red. See above. |
-| Amber for (min) | 2 | How long a pet must be amber before Live mode starts by itself; 0 = at once. |
 | Distance | Like the Tractive app | Location, Map and All pets map, shared by all keys. Or *Smoothed*; see below. |
 | Request gap (ms) | 1000 | Location, Map and All pets map, shared by all keys. Pause between requests to Tractive; 0 = none. |
 
@@ -215,7 +214,7 @@ connection.
 | `src/geo-source.ts` | Zones from Tractive geofences or a property file |
 | `src/tracker.ts` | Is the tracker off the pet? |
 | `src/live.ts` | Live mode state from Tractive's push channel |
-| `src/auto-live.ts` | Starts Live mode by itself on red or lasting amber |
+| `src/auto-live.ts` | Starts Live mode by itself on red or amber |
 | `src/pets.ts` | Shared caches, so several keys don't multiply requests |
 | `src/history.ts` | What each day came to, kept on this PC |
 | `src/week-render.ts` | Draws the 7-day charts |

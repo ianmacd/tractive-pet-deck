@@ -27,8 +27,6 @@ export type GlobalSettings = {
 	distanceMode?: string;
 	/** When to start Live mode by itself: "off" (default), "red", or "amber" (amber or red). */
 	autoLive?: string;
-	/** Minutes a pet must stay amber before Live mode starts; blank = 2, 0 = at once. */
-	autoLiveAfterMin?: number | string;
 };
 
 export type Resolved = {

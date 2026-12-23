@@ -18,15 +18,12 @@
 				<option value="amber">When a pet is amber or red</option>
 			</sdpi-select>
 		</sdpi-item>
-		<sdpi-item label="Amber for (min)">
-			<sdpi-textfield setting="autoLiveAfterMin" global pattern="^[0-9]*(\.[0-9]+)?$" placeholder="2; 0 = at once"></sdpi-textfield>
-		</sdpi-item>
 
 		<sdpi-item>
 			<details class="sdpi-item-value">
 				<summary>Notes</summary>
 				<p>Live mode: press to switch it on or off. In Live mode the tracker reports every few seconds, and Location and Map keys for this pet refresh every 15 seconds. It uses much more battery, and Tractive switches it off by itself after a while; the key shows the time left when Tractive gives it. The key learns the state from Tractive&#39;s live updates, so it can show &quot;Live ?&quot; for a moment after it appears.</p>
-				<p>Start Live mode (all keys, every pet on the account): Live mode starts by itself when a pet is red, or has been amber for the time given. It is only ever started, never stopped, by itself, so several Stream Decks on one account can&#39;t switch each other&#39;s off. If someone stops it, it stays off until the pet has been clear for 5 minutes, or goes from amber to red. Live mode uses much more battery.</p>
+				<p>Start Live mode (all keys, every pet on the account): Live mode starts by itself when a pet turns red, or amber too, as set here. Amber starts it at most three times, until the pet has been clear for 5 minutes. It is only ever started, never stopped, by itself, so several Stream Decks on one account can&#39;t switch each other&#39;s off. If someone stops it, it stays off until the pet has been clear for 5 minutes, or goes from amber to red. Live mode uses much more battery.</p>
 				<p>The Tractive login and property file are set on the Location action.</p>
 			</details>
 		</sdpi-item>

@@ -5,7 +5,7 @@
  * Stream Deck's SVG renderer is close to SVG Tiny, so this avoids clip paths, masks and filters:
  * the round photo is a square image with a background-coloured frame drawn over its corners.
  */
-import { AT_HOME, type Level, type RiskRun, type Placement, type Property, type Pt, formatMetres } from "./geo";
+import { AT_HOME, type Level, type Placement, type Property, type Pt, formatMetres } from "./geo";
 
 export const KEY = { w: 144, h: 144 } as const;
 export const DIAL = { w: 200, h: 100 } as const;
@@ -35,8 +35,8 @@ export type Reading = {
 	heat?: { xy: Pt; w: number }[];
 	/** Unix seconds since when the tracker has been off the pet, if it is. */
 	trackerOffSince?: number;
-	/** How long the pet has been somewhere amber or red. */
-	risk?: RiskRun;
+	/** Unix seconds of today's latest fix where the pet was neither amber nor red. */
+	lastOk?: number;
 	updating?: boolean;
 };
 

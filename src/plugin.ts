@@ -45,7 +45,7 @@ function apply(s: GlobalSettings): void {
 	setPropertyFile(s.propertyFile);
 	setRequestSpacing(spacingFrom(s.requestSpacingMs));
 	setDistanceMode(distanceMode(s.distanceMode));
-	setAutoLive(s.autoLive, s.autoLiveAfterMin, (m) => autoLiveLog.info(m));
+	setAutoLive(s.autoLive, (m) => autoLiveLog.info(m));
 }
 
 streamDeck.settings.onDidReceiveGlobalSettings<GlobalSettings>((ev) => {

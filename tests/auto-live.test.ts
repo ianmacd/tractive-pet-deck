@@ -17,55 +17,46 @@ vi.mock("../src/pets", () => ({
 	trackerCommand: (pet: { trackerId: string }, _c: string, on: boolean) => command(pet.trackerId, on),
 }));
 
-import { Watcher, afterMinutes, autoLiveMode } from "../src/auto-live";
-import { type Fix, type Level, riskRun } from "../src/geo";
+import { Watcher, autoLiveMode } from "../src/auto-live";
+import { type Fix, type Level, lastOkTime } from "../src/geo";
 import { fromGeoJson } from "../src/geo-source";
 
 const T0 = 1_800_000_000;
 const min = (n: number) => T0 + n * 60;
 
 describe("settings", () => {
-	it("are off, and 2 minutes, unless set", () => {
+	it("are off unless set", () => {
 		expect(autoLiveMode(undefined)).toBe("off");
 		expect(autoLiveMode("amber")).toBe("amber");
-		expect([afterMinutes(""), afterMinutes("0"), afterMinutes("3"), afterMinutes("x")]).toEqual([2, 0, 3, 2]);
+		expect(autoLiveMode("x")).toBe("off");
 	});
 });
 
-describe("riskRun", () => {
+describe("lastOkTime", () => {
 	const m = 1 / 110_574;
 	const box = [[-0.01, 54 - 100 * m], [0.01, 54 - 100 * m], [0.01, 54 + 100 * m], [-0.01, 54 + 100 * m], [-0.01, 54 - 100 * m]];
 	const prop = fromGeoJson({ features: [{ type: "Feature", properties: { role: "boundary" }, geometry: { type: "Polygon", coordinates: [box] } }] });
 	const fix = (y: number, time: number): Fix => ({ lat: 54 + y * m, lon: 0, time, accuracy: 3, sensor: "GPS" });
-	it("finds where the latest stretch at the boundary began", () => {
-		expect(riskRun(prop, [fix(98, 1), fix(0, 2), fix(97, 3), fix(110, 4), fix(98, 5)])).toEqual({ since: 3, lastOk: 2 });
-		expect(riskRun(prop, [fix(98, 1), fix(0, 2)])).toEqual({ since: undefined, lastOk: 2 });
+	it("finds the latest fix clear of the boundary", () => {
+		expect(lastOkTime(prop, [fix(98, 1), fix(0, 2), fix(97, 3), fix(110, 4)])).toBe(2);
+		expect(lastOkTime(prop, [fix(98, 1)])).toBeUndefined();
 	});
 });
 
 describe("Watcher", () => {
-	const see = (w: Watcher, level: Level, at: number, extra = {}, mode: "red" | "amber" = "amber") => w.observe({ level, fixTime: at, ...extra }, mode, 2, at);
+	const see = (w: Watcher, level: Level, at: number, extra = {}, mode: "red" | "amber" = "amber") => w.observe({ level, fixTime: at, ...extra }, mode, at);
 
-	it("starts at once on red, and on amber only after the wait", () => {
+	it("starts at once on red and on amber", () => {
 		expect(see(new Watcher(), "alert", min(0))).toBe("red");
-		const w = new Watcher();
-		expect(see(w, "warn", min(0))).toBeUndefined();
-		expect(see(w, "warn", min(1))).toBeUndefined();
-		expect(see(w, "warn", min(2))).toBe("amber for 2 min");
-	});
-	it("walking past the boundary twice isn't dawdling", () => {
-		const w = new Watcher();
-		see(w, "warn", min(0));
-		see(w, "ok", min(1));
-		expect(see(w, "warn", min(3))).toBeUndefined();
+		expect(see(new Watcher(), "warn", min(0))).toBe("amber");
 	});
 	it("leaves amber alone when set to red only, or with the tracker off", () => {
-		expect(see(new Watcher(), "warn", min(9), { risk: { since: min(0) } }, "red")).toBeUndefined();
-		expect(see(new Watcher(), "warn", min(9), { risk: { since: min(0) }, trackerOffSince: 1 })).toBeUndefined();
+		expect(see(new Watcher(), "warn", min(9), {}, "red")).toBeUndefined();
+		expect(see(new Watcher(), "warn", min(9), { trackerOffSince: 1 })).toBeUndefined();
 	});
 	it("ignores old fixes", () => {
-		expect(new Watcher().observe({ level: "alert", fixTime: min(0) }, "amber", 2, min(31))).toBeUndefined();
-		expect(new Watcher().observe({ level: "warn", fixTime: min(0) }, "amber", 2, min(11))).toBeUndefined();
+		expect(new Watcher().observe({ level: "alert", fixTime: min(0) }, "amber", min(31))).toBeUndefined();
+		expect(new Watcher().observe({ level: "warn", fixTime: min(0) }, "amber", min(11))).toBeUndefined();
 	});
 	it("stays stopped through GPS wobble, until red or 5 clear minutes", () => {
 		const held = () => {
@@ -83,8 +74,10 @@ describe("Watcher", () => {
 
 		const b = held();
 		see(b, "ok", min(6));
-		see(b, "warn", min(7));
-		expect(see(b, "warn", min(10))).toBe("amber for 3 min");
+		expect(see(b, "warn", min(11))).toBe("amber");
+
+		// The clear spell can also turn up later, in the history.
+		expect(see(held(), "warn", min(11), { lastOk: min(6) })).toBe("amber");
 	});
 	it("a stop while red holds while red", () => {
 		const w = new Watcher();
@@ -128,14 +121,14 @@ describe("two Stream Decks on one account", () => {
 		for (let i = 0; i < 2; i++) {
 			vi.resetModules(); // each deck runs its own copy of the plugin
 			const d = { auto: await import("../src/auto-live"), live: await import("../src/live") };
-			d.auto.setAutoLive("amber", "0", () => undefined);
+			d.auto.setAutoLive("amber", () => undefined);
 			decks.push(d);
 		}
 		await flush();
 		tell({ live_tracking: { active: false } });
 	});
 	afterEach(() => {
-		for (const d of decks) d.auto.setAutoLive("off", "", () => undefined);
+		for (const d of decks) d.auto.setAutoLive("off", () => undefined);
 		vi.useRealTimers();
 	});
 
