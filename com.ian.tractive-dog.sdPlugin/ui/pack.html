@@ -22,6 +22,16 @@
 				<option value="smoothed">Smoothed (ignores GPS wobble)</option>
 			</sdpi-select>
 		</sdpi-item>
+		<sdpi-item label="Start Live mode">
+			<sdpi-select setting="autoLive" global default="off">
+				<option value="off">Only when a key is pressed</option>
+				<option value="red">When a pet is red</option>
+				<option value="amber">When a pet is amber or red</option>
+			</sdpi-select>
+		</sdpi-item>
+		<sdpi-item label="Amber for (min)">
+			<sdpi-textfield setting="autoLiveAfterMin" global pattern="^[0-9]*(\.[0-9]+)?$" placeholder="2; 0 = at once"></sdpi-textfield>
+		</sdpi-item>
 		<sdpi-item label="Request gap (ms)">
 			<sdpi-textfield setting="requestSpacingMs" global pattern="^[0-9]*$" placeholder="1000; 0 = no delay"></sdpi-textfield>
 		</sdpi-item>
@@ -38,6 +48,7 @@
 				<p>Login: the Tractive email and password are shared by all keys and stay on this computer. Leave them blank only if TRACTIVE_EMAIL and TRACTIVE_PASSWORD are set, or tractive-mcp is set up here. Until the plugin has a login, every key says so.</p>
 				<p>Every pet on the account on one map, each in its own colour (in the order Tractive lists them), with a dot carrying the pet&#39;s initial and today&#39;s trail. The names below the map are in the same colours. A hollow dot means that pet&#39;s tracker is off; &quot;!&quot; means outside or in a forbidden area, and the frame turns amber or red. The map is the first pet&#39;s zones, or the property file.</p>
 				<p>Distance: &quot;Like the Tractive app&quot; adds up the straight lines between the tracker&#39;s fixes, as the app seems to, leaving out only lone fixes that leap away and straight back. &quot;Smoothed&quot; also ignores GPS wobble, so a resting pet gains nothing from drift, but it cuts corners and reads lower, most of all in Live mode.</p>
+				<p>Start Live mode (all keys, every pet on the account): Live mode starts by itself when a pet is red, or has been amber for the time given. It is only ever started, never stopped, by itself, so several Stream Decks on one account can&#39;t switch each other&#39;s off. If someone stops it, it stays off until the pet has been clear for 5 minutes, or goes from amber to red. Live mode uses much more battery.</p>
 				<p>Request gap: the pause between requests to Tractive, shared by all keys. Tractive refuses bursts of requests (HTTP 429), which is why it defaults to 1000 ms; lower it to fill the keys faster, or 0 for no pause. A refused request is retried after a wait either way.</p>
 				<p>Press to refresh now. With a refresh of 0 the key only updates when pressed.</p>
 			</details>

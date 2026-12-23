@@ -167,6 +167,25 @@ export function place(prop: Property, fix: Fix): Placement {
 	return { ...base, label, level: "ok" };
 }
 
+/** The latest stretch of fixes that were all amber or red. Times are Unix seconds. */
+export type RiskRun = {
+	/** The first fix of the stretch, if the latest fix is amber or red. */
+	since?: number;
+	/** The latest fix before the stretch (or the latest of all) where all was well. */
+	lastOk?: number;
+};
+
+/** Walks back from the newest fix to the last one where all was well. `sorted` is oldest first. */
+export function riskRun(prop: Property, sorted: Fix[]): RiskRun {
+	let since: number | undefined;
+	for (let i = sorted.length - 1; i >= 0; i--) {
+		const f = sorted[i]!;
+		if (place(prop, f).level === "ok") return { since, lastOk: f.time };
+		since = f.time;
+	}
+	return { since };
+}
+
 /**
  * How today's distance is worked out:
  * - "app": like the Tractive app, the straight lines between consecutive fixes added up, leaving

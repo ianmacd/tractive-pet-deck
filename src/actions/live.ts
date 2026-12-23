@@ -2,7 +2,7 @@ import streamDeck, { action, type DialDownEvent, type TouchTapEvent, type WillAp
 
 import { trackerCommand, findPet } from "../pets";
 import { dialSvg, keySvg, liveKeyBody } from "../health-render";
-import { expect, liveState, secondsLeft, watch } from "../live";
+import { expect, liveState, pressMeans, secondsLeft, watch } from "../live";
 import { type BaseInstance, type BaseSettings, BasePetAction, dogName } from "./base";
 
 type Inst = BaseInstance<BaseSettings> & {
@@ -98,7 +98,12 @@ export class LiveAction extends BasePetAction<BaseSettings, Inst> {
 		try {
 			const pet = await findPet(name);
 			inst.trackerId = pet.trackerId;
-			const on = !liveState(pet.trackerId).active;
+			const wanted = pressMeans(pet.trackerId);
+			if (wanted === "nothing") {
+				this.logger.info(`${pet.name}: Live mode had only just come on, so this press doesn't stop it`);
+				return;
+			}
+			const on = wanted === "on";
 			const res = await trackerCommand(pet, "live_tracking", on);
 			this.logger.info(`${pet.name}: Live mode ${on ? "on" : "off"} asked${res.pending ? " (pending)" : ""}`);
 			expect(pet.trackerId, on);
