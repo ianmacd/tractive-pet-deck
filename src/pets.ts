@@ -8,6 +8,8 @@ import { trackerOffSince, timelineOf } from "./tracker";
 import { type DistanceMode, type Fix, type Property, type Pt, distanceCovered, isWifi, place, toXY } from "./geo";
 import { type Geofence, fromGeoJson, fromGeofences } from "./geo-source";
 import type { Reading } from "./render";
+import { toHealth } from "./health-render";
+import { type DayRecord, History, lastWeek } from "./history";
 import { loginProblem, setLoginProblem } from "./login";
 import { type TrackerStatus, type Credentials, type HealthOverview, type Pet, TractiveClient, TractiveError, findCredentials } from "./tractive";
 
@@ -161,17 +163,9 @@ function startOfToday(now = new Date()): number {
 /** Longest a single fix counts for in the heatmap. */
 const HEAT_MAX_S = 15 * 60;
 
-/** Fetches what's needed for a reading. `force` skips the caches (a key press). */
-export async function read(pet: Pet, force: boolean, property: Property | undefined, log: (m: string) => void = () => undefined): Promise<Omit<Reading, "name" | "photo" | "ageMin" | "updating">> {
-	const c = await creds();
+/** Today's fixes, cached for a few minutes; undefined if Tractive can't give them. */
+async function todaysHistory(c: Credentials, pet: Pet, force: boolean): Promise<{ at: number; day: number; fixes: Fix[] } | undefined> {
 	const now = Date.now();
-
-	let l = latest.get(pet.trackerId);
-	if (force || !l || now - l.at > LATEST_TTL_MS) {
-		l = { at: now, fix: await client.latest(c, pet.trackerId) };
-		latest.set(pet.trackerId, l);
-	}
-
 	const day = startOfToday();
 	let h = history.get(pet.trackerId);
 	if (force || !h || h.day !== day || now - h.at > HISTORY_TTL_MS) {
@@ -184,6 +178,22 @@ export async function read(pet: Pet, force: boolean, property: Property | undefi
 			if (!(e instanceof TractiveError)) throw e;
 		}
 	}
+	return h;
+}
+
+/** Fetches what's needed for a reading. `force` skips the caches (a key press). */
+export async function read(pet: Pet, force: boolean, property: Property | undefined, log: (m: string) => void = () => undefined): Promise<Omit<Reading, "name" | "photo" | "ageMin" | "updating">> {
+	const c = await creds();
+	const now = Date.now();
+
+	let l = latest.get(pet.trackerId);
+	if (force || !l || now - l.at > LATEST_TTL_MS) {
+		l = { at: now, fix: await client.latest(c, pet.trackerId) };
+		latest.set(pet.trackerId, l);
+	}
+
+	const day = startOfToday();
+	const h = await todaysHistory(c, pet, force);
 
 	const fixes = h?.fixes ?? [];
 	const newestHistory = fixes.reduce<Fix | undefined>((a, f) => (!a || f.time > a.time ? f : a), undefined);
@@ -232,11 +242,75 @@ export async function readHealth(pet: Pet, force: boolean, log: (m: string) => v
 	if (!force && h && Date.now() - h.at < HEALTH_TTL_MS) return h.data;
 	const data = await client.healthOverview(await creds(), pet.petId);
 	health.set(pet.petId, { at: Date.now(), data });
+	await dayLog.recordHealth(pet.petId, toHealth(data as Record<string, unknown>)).catch((e: unknown) => log(`Couldn't record ${pet.name}'s day: ${(e as Error).message}`));
 	if (!loggedHealth.has(pet.petId)) {
 		loggedHealth.add(pet.petId);
 		log(`Health overview for ${pet.name}: ${JSON.stringify(data)}`);
 	}
 	return data;
+}
+
+/** What each day came to, for the weekly charts. */
+export const dayLog = new History();
+
+/** The way of working out distance that's set for all keys. */
+export function currentDistanceMode(): DistanceMode {
+	return distanceModeSetting;
+}
+
+/** Fixes can reach Tractive late, so a day's distance is only settled some hours after it ends. */
+const SETTLED_MS = 6 * 3600_000;
+
+/**
+ * Works out the distance for today and, for the week, any earlier day not settled yet, and records
+ * them. Tractive keeps old fixes, so unlike activity and sleep this can fill in past days.
+ */
+export async function readDistances(pet: Pet, week: boolean, force: boolean): Promise<void> {
+	const c = await creds();
+	await dayLog.load();
+	const now = new Date();
+	const days = lastWeek(now);
+	const today = days.pop()!;
+	const found: Record<string, DayRecord> = {};
+	const sum = (fixes: Fix[], final: boolean): DayRecord => ({
+		distance: { app: distanceCovered(fixes, "app"), smoothed: distanceCovered(fixes, "smoothed"), fixes: fixes.length, final },
+	});
+
+	if (week) {
+		const known = dayLog.days(pet.petId);
+		const wanted = days
+			.map((d, i) => ({ ...d, end: (days[i + 1] ?? today).start }))
+			.map((d) => ({ ...d, settled: now.getTime() - d.end.getTime() >= SETTLED_MS }))
+			.filter((d) => !known[d.key]?.distance || (!known[d.key]!.distance!.final && (d.settled || force)));
+		if (wanted.length) {
+			const fixes = await client.positions(c, pet.trackerId, wanted[0]!.start.getTime() / 1000, wanted.at(-1)!.end.getTime() / 1000);
+			for (const d of wanted) {
+				const mine = fixes.filter((f) => f.time >= d.start.getTime() / 1000 && f.time < d.end.getTime() / 1000);
+				found[d.key] = sum(mine, d.settled);
+			}
+		}
+	}
+	const h = await todaysHistory(c, pet, force);
+	if (h) found[today.key] = sum(h.fixes, false);
+	else if (!week) throw new TractiveError(`No distance for ${pet.name} just now`);
+	await dayLog.merge(pet.petId, found);
+}
+
+const RECORD_EVERY_MS = 10 * 60_000;
+
+/**
+ * Tractive only ever gives today's activity and sleep, so read them regularly for every pet,
+ * whichever keys are showing: a day that isn't recorded can't be charted later.
+ */
+export function startRecording(log: (m: string) => void): void {
+	dayLog.setLog(log);
+	const record = async () => {
+		if (loginProblem()) return;
+		for (const pet of await listPets()) await readHealth(pet, false, log).catch((e: unknown) => log(`Couldn't read ${pet.name}'s day: ${(e as Error).message}`));
+	};
+	const run = () => void record().catch((e: unknown) => log(`Couldn't record the day: ${(e as Error).message}`));
+	run();
+	setInterval(run, RECORD_EVERY_MS);
 }
 
 /** Battery and power state, cached for 2 minutes. */

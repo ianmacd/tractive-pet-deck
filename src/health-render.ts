@@ -4,7 +4,7 @@
  */
 import { FONT, fitLines, formatClock, widthEm } from "./render";
 
-const S = 144;
+export const S = 144;
 const C = S / 2;
 
 export type Metric = {
@@ -60,7 +60,7 @@ function esc(s: string): string {
 	return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-const t = (x: number, y: number, size: number, weight: number, fill: string, s: string, anchor = "middle", extra = "") =>
+export const t = (x: number, y: number, size: number, weight: number, fill: string, s: string, anchor = "middle", extra = "") =>
 	`<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" ${extra}>${esc(s)}</text>`;
 
 const svg = (body: string, w = S, h = S) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
@@ -115,7 +115,7 @@ function dots(i: number, n: number, fg = "#FFFFFF"): string {
 	return Array.from({ length: n }, (_, k) => `<circle cx="${x0 + k * 10}" cy="137" r="${k === i ? 3 : 2}" fill="${fg}" fill-opacity="${k === i ? 0.95 : 0.3}"/>`).join("");
 }
 
-const header = (s: string) => {
+export const header = (s: string) => {
 	const size = Math.min(15, Number(((S - 16) / (widthEm(s.toUpperCase()) + s.length * 0.14)).toFixed(1)));
 	return t(C, 19, size, 700, "#FFFFFF", s.toUpperCase(), "middle", 'letter-spacing="2" fill-opacity="0.8"');
 };
@@ -139,7 +139,7 @@ function syncHint(h: Health): Metric | undefined {
 	return [h.heart, h.breathing, h.scratch, h.bark].find((m) => m?.status?.toUpperCase() === "NOT_SYNCED_YET");
 }
 
-function noDataPage(name: string, what: string, i: number, n: number, m?: Metric): string {
+export function noDataPage(name: string, what: string, i: number, n: number, m?: Metric): string {
 	const parts = [`<rect width="${S}" height="${S}" fill="#1A1C1F"/>`, header(name)];
 	parts.push(`<circle cx="${C}" cy="58" r="20" fill="none" stroke="#6B7178" stroke-width="2.5" stroke-dasharray="4 3"/>`);
 	parts.push(t(C, 64, 17, 700, "#8A9097", "?"));
@@ -358,13 +358,16 @@ function statusKey(name: string, line1: string, line2: string, colour = "#C9CED4
 	return parts.join("");
 }
 
+/** The dot in the corner while a key is refreshing. */
+export const UPDATING = `<circle cx="${S - 9}" cy="9" r="4" fill="#FFFFFF" fill-opacity="0.5"/>`;
+
 /** Health key: one page. */
 export function healthKeyBody(state: HealthState, pages: readonly Page[], index: number): string {
 	if (state.kind === "loading") return statusKey(state.name, "Checking health…", "");
 	if (state.kind === "error") return statusKey(state.name, state.message, "ERR", "#A9B0B7");
 	const i = ((index % pages.length) + pages.length) % pages.length;
 	let body = PAGE_FN[pages[i]!](state.name, state.health, i, pages.length);
-	if (state.updating) body += `<circle cx="${S - 9}" cy="9" r="4" fill="#FFFFFF" fill-opacity="0.5"/>`;
+	if (state.updating) body += UPDATING;
 	return body;
 }
 

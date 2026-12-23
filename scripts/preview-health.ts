@@ -2,6 +2,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
 import { type Health, PAGES, infoKeyBody, liveKeyBody, batteryKeyBody, dialSvg, findKeyBody, healthKeyBody, keySvg, toHealth } from "../src/health-render";
+import { type WeekDay, distanceTodayBody, weekDetail, weekKeyBody } from "../src/week-render";
 import { svgToPng } from "./svg-to-png";
 
 const sample = toHealth({
@@ -54,7 +55,23 @@ keys.push(["Live: starting", liveKeyBody({ name: "Rex", active: true, pending: t
 keys.push(["Live: on", liveKeyBody({ name: "Rex", active: true, secondsLeft: 272 })]);
 keys.push(["Find: beeping", findKeyBody({ name: "Rex", light: false, beep: true })]);
 
+const week = (values: (number | undefined)[], extra: (i: number) => Partial<WeekDay> = () => ({})): WeekDay[] =>
+	values.map((value, i) => ({ label: "WTFSSMT"[i]!, today: i === 6, value, partial: false, ...extra(i) }));
+const active = week([300, 128, 184, 231, 216, 96, 250], (i) => ({ goal: 200, partial: i === 1 }));
+const slept = week([651, 640, 700, 586, 656, 690, 724], (i) => ({ awake: [780, 790, 730, 840, 770, 740, 400][i], partial: false }));
+const walked = week([9600, 4100, 3800, 5200, 11400, 4700, 7300]);
+keys.push(["Week: activity", weekKeyBody("Rex", "active", active)]);
+keys.push(["Week: under goal", weekKeyBody("Rex", "active", week([90, 60, 110, 75, 130, 40, 55], () => ({ goal: 200 })))]);
+keys.push(["Week: sleep", weekKeyBody("Rex", "sleep", slept)]);
+keys.push(["Week: distance", weekKeyBody("Rex", "distance", walked)]);
+keys.push(["Distance today", distanceTodayBody("Rex", 7300)]);
+keys.push(["Week: first day", weekKeyBody("Rex", "active", week([undefined, undefined, undefined, undefined, undefined, undefined, 250], () => ({ goal: 200 })))]);
+keys.push(["Week: sleep, first days", weekKeyBody("Rex", "sleep", week([undefined, undefined, undefined, undefined, undefined, 690, 724], () => ({ awake: 330 })))]);
+keys.push(["Week: nothing yet", weekKeyBody("Rex", "active", week(Array(7).fill(undefined)))]);
+
 const dials: [string, string][] = [
+	["Dial: week", dialSvg(weekKeyBody("Rex", "active", active), "Activity, 7 days", weekDetail("active", active))],
+	["Dial: week's distance", dialSvg(weekKeyBody("Rex", "distance", walked), "Distance, 7 days", weekDetail("distance", walked))],
 	["Dial: health", dialSvg(keys[1]![1], "Rex · Activity", "98 of 140 active min")],
 	["Dial: battery", dialSvg(keys[17]![1], "Rex's tracker", "59%, power saving")],
 ];

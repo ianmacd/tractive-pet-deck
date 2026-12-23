@@ -1,6 +1,6 @@
 {
 	"Name": "Tractive Pet Status",
-	"Version": "0.6.5.0",
+	"Version": "0.7.0.0",
 	"Author": "Ian",
 	"Actions": [
 		{
@@ -132,8 +132,8 @@
 			"Name": "Activity",
 			"UUID": "com.ian.tractive-dog.activity",
 			"Icon": "imgs/actions/activity/icon",
-			"Tooltip": "Active minutes against the daily goal. Press to refresh.",
-			"PropertyInspectorPath": "ui/refresh.html",
+			"Tooltip": "Active minutes or distance, today or as bars for the last 7 days. Press to refresh.",
+			"PropertyInspectorPath": "ui/activity.html",
 			"Controllers": [
 				"Keypad",
 				"Encoder"
@@ -157,8 +157,8 @@
 			"Name": "Sleep",
 			"UUID": "com.ian.tractive-dog.sleep",
 			"Icon": "imgs/actions/sleep/icon",
-			"Tooltip": "Today on a 24-hour clock: sleep, rest and activity. Press to refresh.",
-			"PropertyInspectorPath": "ui/refresh.html",
+			"Tooltip": "Today on a 24-hour clock, or the last 7 days as bars. Press to refresh.",
+			"PropertyInspectorPath": "ui/sleep.html",
 			"Controllers": [
 				"Keypad",
 				"Encoder"

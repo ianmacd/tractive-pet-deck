@@ -11,8 +11,8 @@ action shows one thing; press a key (or a dial) to refresh it.
 | **Map** | Today's heatmap over your zones, the pet's position and today's distance |
 | **All pets map** | Every pet on the account on one map, each in its own colour with its initial, the latest stretch of each trail, and the names below in the same colours |
 | **Live mode** | Press to switch the tracker's Live mode on or off; red with the time left while it's on |
-| **Activity** | Active minutes as a ring that turns from red to green as it nears the daily goal |
-| **Sleep** | Hours asleep, with the day drawn as a 24-hour clock (sleep, rest, active, tracker off) |
+| **Activity** | Active minutes as a ring that turns from red to green as it nears the daily goal, or the distance covered; today, or a bar for each of the last 7 days |
+| **Sleep** | Hours asleep, with the day drawn as a 24-hour clock (sleep, rest, active, tracker off), or the last 7 days as bars |
 | **Heart** | Resting heart rate status |
 | **Breathing** | Resting breathing rate status |
 | **Scratching** | Scratching status |
@@ -27,6 +27,24 @@ so on), not as numbers, so that is what the keys draw. For the first weeks with 
 Tractive is still learning what's normal, and the keys say so. Just after midnight, until the
 day's first sync, the keys show *Not synced yet* in grey. Health data reaches Tractive only
 every few hours. The full health reply is logged once per pet per session, under *Health*.
+
+### The last 7 days
+
+Activity and Sleep keys have a **Period** setting: *Today* or *Last 7 days*, ending today. Bars are
+scaled to the week's largest, except sleep, where a full-height bar is a whole day: asleep below,
+awake above, and any space on top is time not synced or with the tracker off. The dashed line is
+the activity goal, shown when at least one day reached it. The figure is the average of the full
+days before today.
+
+Tractive's API gives activity and sleep for today only, so the plugin writes each day down: every
+10 minutes, for every pet on the account, whichever keys are showing and whatever their refresh
+setting. So the week fills in from the day this version was installed, and only while the Stream
+Deck app is running. What the tracker syncs after midnight about the day before is missed. A past
+day whose data stops before 18:00 is drawn faint and left out of the average; a day with none is a
+dot. Distance comes from the tracker's positions, which Tractive keeps, so past days show at once.
+
+The days are kept in `%APPDATA%\tractive-pet-deck\history.json` (up to 400 per pet), so
+updating the plugin doesn't lose them. Each PC keeps its own.
 
 Windows only. Not affiliated with Tractive or Elgato. It uses Tractive's unofficial API, the same
 one the aiotractive library uses, so a change at Tractive can break it.
@@ -133,6 +151,8 @@ the plugin's log is in
 |---|---|---|
 | Pet | First pet on the account | Picked from your account's pets. |
 | Photo | On | Location only. The profile photo from the Tractive app, if it has one. |
+| Show | Active minutes | Activity only. Active minutes or distance. |
+| Period | Today | Activity and Sleep. Today or the last 7 days. |
 | Refresh (min) | 2 (location), 10 (others) | 0 = only when pressed. A location key set to 0 can't warn you of an escape. |
 | Property file | none | Location and Map, shared by all keys. See above. |
 | Distance | Like the Tractive app | Location, Map and All pets map, shared by all keys. Or *Smoothed*; see below. |
@@ -169,6 +189,8 @@ connection.
 | `src/tracker.ts` | Is the tracker off the pet? |
 | `src/live.ts` | Live mode state from Tractive's push channel |
 | `src/pets.ts` | Shared caches, so several keys don't multiply requests |
+| `src/history.ts` | What each day came to, kept on this PC |
+| `src/week-render.ts` | Draws the 7-day charts |
 | `src/render.ts`, `src/health-render.ts` | Draw the keys and dials as SVG |
 | `src/actions/` | The Stream Deck actions |
 
