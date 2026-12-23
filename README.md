@@ -100,8 +100,10 @@ then 60 seconds) and tries again.
 
 ## Install
 
-Double-click `dist\com.ian.tractive-dog.streamDeckPlugin`. Then, in the Stream Deck app, find
-the actions in the **Tractive Pet Status** category and drag them onto keys or dials.
+Download `com.ian.tractive-dog.streamDeckPlugin` from the
+[latest release](https://github.com/ianmacd/tractive-pet-deck/releases/latest) and
+double-click it (Windows, Stream Deck 7.1 or later). Then, in the Stream Deck app, find the
+actions in the **Tractive Pet Status** category and drag them onto keys or dials.
 
 For development, link the folder instead (needs Node.js 24 and npm):
 
@@ -134,7 +136,7 @@ email or password tries again at once.
 The login and the other "All keys" settings belong to the PC, not to the plugin file, so a
 fresh install starts without them:
 
-1. Install `com.ian.tractive-dog.streamDeckPlugin` (double-click it). Stream Deck 7.1 or later.
+1. Install the plugin as [above](#install).
 2. Drag a **Location** action onto a key and select it. The settings panel needs an internet
    connection.
 3. Under "All keys", enter the Tractive email and password. Use the account that owns the pets,
