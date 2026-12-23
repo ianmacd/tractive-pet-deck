@@ -1,7 +1,7 @@
 {
 	"Name": "Tractive Pet Status",
-	"Version": "0.7.0.0",
-	"Author": "Ian",
+	"Version": "0.7.1.0",
+	"Author": "Ian Macdonald",
 	"Actions": [
 		{
 			"Name": "Location",
