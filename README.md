@@ -23,7 +23,7 @@ action shows one thing; press a key (or a dial) to refresh it.
 | **Find pet** | Press: light (off after 5 min). Hold: beep (30 s). Dial: turn right to beep, left to stop |
 
 Tractive gives heart rate, breathing, scratching and barking as a status (normal, elevated, and
-so on), not as numbers, so that is what the keys draw. For the first weeks with a new tracker
+so on), not as numbers, so that is what the keys draw. For the first week with a new tracker
 Tractive is still learning what's normal, and the keys say so. Just after midnight, until the
 day's first sync, the keys show *Not synced yet* in grey. Health data reaches Tractive only
 every few hours. The full health reply is logged once per pet per session, under *Health*.
