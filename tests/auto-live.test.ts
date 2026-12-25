@@ -44,7 +44,12 @@ describe("lastOkTime", () => {
 });
 
 describe("Watcher", () => {
-	const see = (w: Watcher, level: Level, at: number, extra = {}, mode: "red" | "amber" = "amber") => w.observe({ level, fixTime: at, ...extra }, mode, at);
+	const decide = (w: Watcher, level: Level, at: number, extra = {}, mode: "red" | "amber" = "amber") => w.observe({ level, fixTime: at, ...extra }, mode, at);
+	/** Why Live mode starts, or undefined if it doesn't. */
+	const see = (...a: Parameters<typeof decide>) => {
+		const d = decide(...a);
+		return d.start ? d.why : undefined;
+	};
 
 	it("starts at once on red and on amber", () => {
 		expect(see(new Watcher(), "alert", min(0))).toBe("red");
@@ -55,8 +60,8 @@ describe("Watcher", () => {
 		expect(see(new Watcher(), "warn", min(9), { trackerOffSince: 1 })).toBeUndefined();
 	});
 	it("ignores old fixes", () => {
-		expect(new Watcher().observe({ level: "alert", fixTime: min(0) }, "amber", min(31))).toBeUndefined();
-		expect(new Watcher().observe({ level: "warn", fixTime: min(0) }, "amber", min(11))).toBeUndefined();
+		expect(new Watcher().observe({ level: "alert", fixTime: min(0) }, "amber", min(31))).toEqual({ start: false, why: "the fix is too old" });
+		expect(new Watcher().observe({ level: "warn", fixTime: min(0) }, "amber", min(11))).toEqual({ start: false, why: "the fix is too old" });
 	});
 	it("stays stopped through GPS wobble, until red or 5 clear minutes", () => {
 		const held = () => {
@@ -66,7 +71,7 @@ describe("Watcher", () => {
 			return w;
 		};
 		const a = held();
-		expect(see(a, "warn", min(5))).toBeUndefined();
+		expect(decide(a, "warn", min(5))).toEqual({ start: false, why: "someone stopped it" });
 		see(a, "ok", min(6));
 		see(a, "warn", min(7));
 		expect(see(a, "warn", min(10))).toBeUndefined();
@@ -111,7 +116,7 @@ describe("two Stream Decks on one account", () => {
 	};
 	const seen = (d: Deck, level: Level) => {
 		const t = Date.now() / 1000;
-		d.auto.consider(pet, { fixTime: t, placement: { level } } as never);
+		d.auto.consider(pet, { fixTime: t, placement: { level, label: "Lawn", detail: "at the boundary" } } as never);
 	};
 
 	beforeEach(async () => {
@@ -179,6 +184,28 @@ describe("two Stream Decks on one account", () => {
 		for (const d of decks) seen(d, "alert");
 		await flush();
 		expect(command.mock.calls).toEqual([["T", true], ["T", true]]);
+	});
+
+	it("logs each decision once, until it changes", async () => {
+		const log = vi.fn();
+		const d = decks[0]!;
+		d.auto.setAutoLive("amber", log);
+		const said = () => log.mock.calls.map(([m]) => m as string).filter((m) => m.includes("fix "));
+		seen(d, "ok");
+		seen(d, "ok");
+		seen(d, "warn");
+		await flush();
+		tell({ live_tracking: { active: true, remaining: 300 } });
+		seen(d, "warn");
+		tell({ live_tracking: { active: false } });
+		seen(d, "warn");
+		seen(d, "warn");
+		expect(said()).toEqual([
+			"Rex: clear, Lawn (at the boundary), fix 0 s old; all well",
+			"Rex: amber, Lawn (at the boundary), fix 0 s old; starting Live mode",
+			"Rex: amber, Lawn (at the boundary), fix 0 s old; Live mode is already on or starting",
+			"Rex: amber, Lawn (at the boundary), fix 0 s old; not starting Live mode: someone stopped it",
+		]);
 	});
 
 	it("starts again when it ran out and the pet is still out", async () => {

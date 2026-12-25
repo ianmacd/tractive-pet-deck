@@ -136,15 +136,21 @@ export function deliver(msg: ChannelMessage): void {
 	notify(id);
 }
 
+/** First wait before reconnecting, doubling up to the last: Tractive refuses (429) a quick return. */
+const RECONNECT_MS = 15_000;
+const RECONNECT_MAX_MS = 5 * 60_000;
+/** Up to this much is added at random, so several decks cut off together don't all return at once. */
+const RECONNECT_SPREAD_MS = 5_000;
+
 async function run(): Promise<void> {
 	const me = new AbortController();
 	abort = me;
-	let delay = 5_000;
+	let delay = RECONNECT_MS;
 	while (!me.signal.aborted) {
 		try {
 			log("Connecting to Tractive's push channel");
 			for await (const msg of tractiveClient().channel(await creds(), me.signal, () => abort === me && setChannel(true))) {
-				delay = 5_000;
+				delay = RECONNECT_MS;
 				deliver(msg);
 			}
 			if (!me.signal.aborted) log("Push channel closed; reconnecting");
@@ -154,7 +160,7 @@ async function run(): Promise<void> {
 		}
 		if (abort === me) open = false;
 		if (me.signal.aborted) break;
-		await new Promise((r) => setTimeout(r, delay));
-		delay = Math.min(delay * 2, 5 * 60_000);
+		await new Promise((r) => setTimeout(r, delay + Math.random() * RECONNECT_SPREAD_MS));
+		delay = Math.min(delay * 2, RECONNECT_MAX_MS);
 	}
 }

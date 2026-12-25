@@ -43,6 +43,11 @@ export type Observation = {
 	trackerOffSince?: number;
 };
 
+/** Whether to start Live mode, and why or why not, for the log. */
+export type Decision = { start: boolean; why: string };
+
+const no = (why: string): Decision => ({ start: false, why });
+
 /** One pet's spell of trouble, and what's been done about it. All times are Unix seconds. */
 export class Watcher {
 	private lastTrouble: number | undefined;
@@ -63,11 +68,11 @@ export class Watcher {
 		if (this.level === "warn") this.amberStarts++;
 	}
 
-	/** Takes in a reading; says why Live mode should start now, or undefined if it shouldn't. */
-	observe(o: Observation, mode: AutoLiveMode, now: number): string | undefined {
+	/** Takes in a reading and decides whether Live mode should start now. */
+	observe(o: Observation, mode: AutoLiveMode, now: number): Decision {
 		if (o.level === "ok") {
 			if (this.lastTrouble !== undefined && o.fixTime - this.lastTrouble >= CLEAR_S) this.over();
-			return undefined;
+			return no("all well");
 		}
 		// A new spell, if the pet was clear for long enough in between.
 		if (this.lastTrouble !== undefined && o.lastOk !== undefined && o.lastOk - this.lastTrouble >= CLEAR_S) this.over();
@@ -75,13 +80,21 @@ export class Watcher {
 		if (this.stoppedAt === "warn" && o.level === "alert") this.stoppedAt = undefined;
 		this.level = o.level;
 
-		if (mode === "off" || this.stoppedAt) return undefined;
+		if (mode === "off") return no("automatic start is off");
+		if (this.stoppedAt) return no("someone stopped it");
 		const age = now - o.fixTime;
-		if (o.level === "alert") return age <= FRESH_RED_S && now - this.lastStart >= AGAIN_RED_S ? "red" : undefined;
+		const sinceStart = now - this.lastStart;
+		if (o.level === "alert") {
+			if (age > FRESH_RED_S) return no("the fix is too old");
+			return sinceStart < AGAIN_RED_S ? no("asked a moment ago") : { start: true, why: "red" };
+		}
 		// The key is purple, not amber, with the tracker off the pet.
-		if (mode !== "amber" || o.trackerOffSince) return undefined;
-		if (age > FRESH_AMBER_S || this.amberStarts >= MAX_AMBER_STARTS || now - this.lastStart < AGAIN_AMBER_S) return undefined;
-		return "amber";
+		if (mode !== "amber") return no("set to red only");
+		if (o.trackerOffSince) return no("the tracker is off the pet");
+		if (age > FRESH_AMBER_S) return no("the fix is too old");
+		if (sinceStart < AGAIN_AMBER_S) return no("asked a moment ago");
+		if (this.amberStarts >= MAX_AMBER_STARTS) return no(`already started ${MAX_AMBER_STARTS} times`);
+		return { start: true, why: "amber" };
 	}
 
 	private over(): void {
@@ -99,6 +112,8 @@ let unwatch: (() => void) | undefined;
 const watchers = new Map<string, Watcher>();
 const stops = new Map<string, number>();
 const sending = new Set<string>();
+/** The last decision logged for each tracker: only changes are logged. */
+const logged = new Map<string, string>();
 
 function watcher(trackerId: string): Watcher {
 	let w = watchers.get(trackerId);
@@ -125,6 +140,7 @@ export function setAutoLive(modeSetting: unknown, logger: (m: string) => void): 
 		unwatch?.();
 		unwatch = undefined;
 		watchers.clear();
+		logged.clear();
 	}
 }
 
@@ -143,14 +159,25 @@ async function checkAll(): Promise<void> {
 	}
 }
 
+const LEVEL_NAME: Record<Level, string> = { ok: "clear", warn: "amber", alert: "red" };
+
 type Reading = Awaited<ReturnType<typeof read>>;
 
 /** Starts Live mode if this reading calls for it. */
 export function consider(pet: Pet, r: Pick<Reading, "placement" | "fixTime" | "lastOk" | "trackerOffSince">): void {
 	if (mode === "off") return;
 	const w = watcher(pet.trackerId);
-	const why = w.observe({ level: r.placement.level, fixTime: r.fixTime, lastOk: r.lastOk, trackerOffSince: r.trackerOffSince }, mode, Date.now() / 1000);
-	if (why && !surelyLive(pet.trackerId) && !sending.has(pet.trackerId)) void start(pet, w, why);
+	const now = Date.now() / 1000;
+	const d = w.observe({ level: r.placement.level, fixTime: r.fixTime, lastOk: r.lastOk, trackerOffSince: r.trackerOffSince }, mode, now);
+	const live = surelyLive(pet.trackerId) || sending.has(pet.trackerId);
+	const { level, label, detail } = r.placement;
+	const outcome = level === "ok" ? "all well" : live ? "Live mode is already on or starting" : d.start ? "starting Live mode" : `not starting Live mode: ${d.why}`;
+	const key = `${level} ${outcome}`;
+	if (logged.get(pet.trackerId) !== key) {
+		logged.set(pet.trackerId, key);
+		log(`${pet.name}: ${LEVEL_NAME[level]}, ${label}${detail ? ` (${detail})` : ""}, fix ${Math.max(0, Math.round(now - r.fixTime))} s old; ${outcome}`);
+	}
+	if (d.start && !live) void start(pet, w, d.why);
 }
 
 async function start(pet: Pet, w: Watcher, why: string): Promise<void> {

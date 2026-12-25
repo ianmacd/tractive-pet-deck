@@ -112,6 +112,8 @@ It's safe with several Stream Decks on one account:
 If Live mode runs out while the pet is still red, it's started again. For amber that happens at most
 three times, at least 3 minutes apart, until the pet has been clear for 5 minutes, so a pet asleep by the fence doesn't flatten its battery.
 
+Each change of colour, and why Live mode was or wasn't started, is logged under *Auto Live*.
+
 ### Requests
 
 All requests to Tractive go through one queue, at least 1 second apart by default (aiotractive uses 2 s;
