@@ -5,7 +5,7 @@
 import { readFile, stat } from "node:fs/promises";
 
 import { trackerOffSince, timelineOf } from "./tracker";
-import { type DistanceMode, type Fix, type Property, type Pt, distanceCovered, isWifi, place, toXY } from "./geo";
+import { type DistanceMode, type Fix, type Property, type Pt, distanceCovered, isWifi, lastOkTime, place, toXY } from "./geo";
 import { type Geofence, fromGeoJson, fromGeofences } from "./geo-source";
 import type { Reading } from "./render";
 import { toHealth } from "./health-render";
@@ -223,6 +223,7 @@ export async function read(pet: Pet, force: boolean, property: Property | undefi
 	return {
 		placement: property ? place(property, fix) : place(emptyProperty(proj, fix), fix),
 		trackerOffSince: offSince,
+		lastOk: property ? lastOkTime(property, sorted) : undefined,
 		heat,
 		todayM: h ? distanceCovered(withLatest, distanceModeSetting) : undefined,
 		fixTime: fix.time,

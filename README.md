@@ -85,9 +85,34 @@ activity data), so this can be late; a GPS fix outdoors after it clears the mark
 
 ### Live mode
 
-Tractive reports Live mode only on its push channel, so while a Live mode key is on the deck the
-plugin keeps that connection open. While Live mode is on, Location, Map and All pets keys for that
+Tractive reports Live mode only on its push channel, so while a Live mode key is on the deck, or
+Live mode may start by itself, the plugin keeps that connection open. While Live mode is on, Location, Map and All pets keys for that
 pet refresh every 15 seconds. Live mode uses much more battery, and Tractive ends it by itself.
+
+### Starting Live mode by itself
+
+With **Start Live mode** set (on a Live mode, Location, Map or All pets key; shared by all keys), the
+plugin starts Live mode as soon as a pet is **red**, or also as soon as it's **amber**. It's off by
+default. There's no wait on amber, because outside Live mode the next position can be many minutes
+away; Live mode soon shows whether the pet is lingering or just passing. While it's on, every pet on the account is checked once a minute, even if
+no key for it is showing. How soon trouble is noticed depends on how often the tracker reports
+outside Live mode.
+
+It's safe with several Stream Decks on one account:
+
+- The plugin only ever starts Live mode by itself, and never stops it. Tractive's command is "on" or
+  "off", not a toggle, so two decks asking for "on" at the same moment is harmless.
+- Each deck hears over the push channel what the others (or the Tractive app) did, and doesn't ask
+  again while Live mode is on.
+- If someone stops Live mode, it isn't started again until the pet has been clear for 5 minutes, or
+  goes from amber to red. A deck recognises a stop made elsewhere by the time that was left.
+- A press on a Live mode key within 5 seconds of it coming on by itself, or on another deck, doesn't
+  stop it: that press was most likely meant to start it.
+
+If Live mode runs out while the pet is still red, it's started again. For amber that happens at most
+three times, at least 3 minutes apart, until the pet has been clear for 5 minutes, so a pet asleep by the fence doesn't flatten its battery.
+
+Each change of colour, and why Live mode was or wasn't started, is logged under *Auto Live*.
 
 ### Requests
 
@@ -157,6 +182,7 @@ the plugin's log is in
 | Period | Today | Activity and Sleep. Today or the last 7 days. |
 | Refresh (min) | 2 (location), 10 (others) | 0 = only when pressed. A location key set to 0 can't warn you of an escape. |
 | Property file | none | Location and Map, shared by all keys. See above. |
+| Start Live mode | Only when a key is pressed | Live mode, Location, Map and All pets map, shared by all keys. Or when a pet is red, or amber or red. See above. |
 | Distance | Like the Tractive app | Location, Map and All pets map, shared by all keys. Or *Smoothed*; see below. |
 | Request gap (ms) | 1000 | Location, Map and All pets map, shared by all keys. Pause between requests to Tractive; 0 = none. |
 
@@ -190,6 +216,7 @@ connection.
 | `src/geo-source.ts` | Zones from Tractive geofences or a property file |
 | `src/tracker.ts` | Is the tracker off the pet? |
 | `src/live.ts` | Live mode state from Tractive's push channel |
+| `src/auto-live.ts` | Starts Live mode by itself on red or amber |
 | `src/pets.ts` | Shared caches, so several keys don't multiply requests |
 | `src/history.ts` | What each day came to, kept on this PC |
 | `src/week-render.ts` | Draws the 7-day charts |

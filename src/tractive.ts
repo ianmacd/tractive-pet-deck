@@ -16,6 +16,8 @@ const CLIENT_ID = "625e533dc3c3b41c28a669f0";
 /** Tractive's push channel: a long-lived POST that streams one JSON message per line. */
 const CHANNEL = "https://channel.tractive.com/3/channel";
 const TIMEOUT_MS = 15_000;
+/** The push channel sends keep-alives; this long without a word means the connection is dead (as aiotractive, plus a margin). */
+const CHANNEL_SILENCE_MS = 90_000;
 /** Tractive answers 429 (too many requests) to bursts (aiotractive spaces requests 2 s apart; 1 s works in practice). */
 export const SPACING_MS = 1_000;
 
@@ -319,19 +321,38 @@ export class TractiveClient {
 	 * Opens Tractive's push channel and yields each message (handshake and keep-alive excluded) until
 	 * the server closes it or `signal` aborts. Switch states such as Live mode are only sent here.
 	 */
-	async *channel(creds: Credentials, signal: AbortSignal): AsyncGenerator<ChannelMessage> {
-		let res: Response;
+	async *channel(creds: Credentials, signal: AbortSignal, onOpen: () => void = () => undefined): AsyncGenerator<ChannelMessage> {
+		const headers = await this.headers(creds);
 		await this.queue.turn();
+		// After the PC sleeps, a dead connection can look open for ever: give up on a silent one.
+		const silent = new AbortController();
+		let timer: NodeJS.Timeout | undefined;
+		const heard = () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => silent.abort(new TractiveError("Nothing heard on the channel")), CHANNEL_SILENCE_MS);
+		};
+		heard();
 		try {
-			res = await fetch(CHANNEL, { method: "POST", headers: await this.headers(creds), signal });
+			yield* this.listen(headers, AbortSignal.any([signal, silent.signal]), onOpen, heard);
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	private async *listen(headers: Record<string, string>, signal: AbortSignal, onOpen: () => void, heard: () => void): AsyncGenerator<ChannelMessage> {
+		let res: Response;
+		try {
+			res = await fetch(CHANNEL, { method: "POST", headers, signal });
 		} catch (e) {
 			throw new TractiveError(`Network error for channel: ${(e as Error).message}`);
 		}
 		if (res.status === 401) this.token = undefined;
 		if (!res.ok || !res.body) throw new TractiveError(`${res.status} ${res.statusText} from channel`, res.status);
+		onOpen();
 		const decoder = new TextDecoder();
 		let buf = "";
 		for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+			heard();
 			buf += decoder.decode(chunk, { stream: true });
 			let nl: number;
 			while ((nl = buf.indexOf("\n")) >= 0) {

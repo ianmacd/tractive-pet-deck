@@ -7,6 +7,7 @@ import { InfoAction } from "./actions/info";
 import { LiveAction } from "./actions/live";
 import { PackAction } from "./actions/pack";
 import { ActivityAction, BarkingAction, BreathingAction, HealthOverviewAction, HeartAction, ScratchingAction, SleepAction } from "./actions/health";
+import { setAutoLive } from "./auto-live";
 import { distanceMode } from "./geo";
 import { onLoginChange } from "./login";
 import { checkLogin, setDistanceMode, setGlobalLogin, setPropertyFile, setRequestLog, setRequestSpacing, startRecording } from "./pets";
@@ -15,6 +16,7 @@ import type { GlobalSettings } from "./settings";
 
 streamDeck.logger.setLevel("info");
 const tractiveLog = streamDeck.logger.createScope("Tractive");
+const autoLiveLog = streamDeck.logger.createScope("Auto Live");
 setRequestLog((m) => tractiveLog.warn(m));
 
 const actions = [
@@ -43,6 +45,7 @@ function apply(s: GlobalSettings): void {
 	setPropertyFile(s.propertyFile);
 	setRequestSpacing(spacingFrom(s.requestSpacingMs));
 	setDistanceMode(distanceMode(s.distanceMode));
+	setAutoLive(s.autoLive, (m) => autoLiveLog.info(m));
 }
 
 streamDeck.settings.onDidReceiveGlobalSettings<GlobalSettings>((ev) => {

@@ -3,7 +3,7 @@ import type { JsonValue } from "@elgato/utils";
 
 import { blankProperty, listPets, propertyFor, read } from "../pets";
 import type { Level, Property } from "../geo";
-import { liveState } from "../live";
+import { surelyLive } from "../live";
 import { PET_COLOURS, type PackPet, renderPack } from "../render";
 import { DEFAULT_INTERVAL_MINUTES } from "../settings";
 import { type BaseInstance, type BaseSettings, BasePetAction } from "./base";
@@ -36,7 +36,7 @@ export class PackAction extends BasePetAction<BaseSettings, Inst> {
 		// While any pet is in Live mode, refresh every 15 seconds.
 		if (inst)
 			inst.fast = setInterval(() => {
-				if (inst.trackerIds.some((id) => liveState(id).active)) void this.refresh(inst.action.id, false);
+				if (inst.trackerIds.some((id) => surelyLive(id))) void this.refresh(inst.action.id, false);
 			}, 15_000);
 	}
 

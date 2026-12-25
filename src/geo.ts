@@ -167,6 +167,11 @@ export function place(prop: Property, fix: Fix): Placement {
 	return { ...base, label, level: "ok" };
 }
 
+/** Unix seconds of the latest fix where all was well, if any. `sorted` is oldest first. */
+export function lastOkTime(prop: Property, sorted: Fix[]): number | undefined {
+	return sorted.findLast((f) => place(prop, f).level === "ok")?.time;
+}
+
 /**
  * How today's distance is worked out:
  * - "app": like the Tractive app, the straight lines between consecutive fixes added up, leaving

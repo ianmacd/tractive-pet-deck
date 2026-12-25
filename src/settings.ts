@@ -25,6 +25,8 @@ export type GlobalSettings = {
 	requestSpacingMs?: number | string;
 	/** "app" (sum of fixes, like the Tractive app; default) or "smoothed". */
 	distanceMode?: string;
+	/** When to start Live mode by itself: "off" (default), "red", or "amber" (amber or red). */
+	autoLive?: string;
 };
 
 export type Resolved = {

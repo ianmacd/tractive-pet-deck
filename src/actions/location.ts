@@ -2,7 +2,8 @@ import streamDeck, { action, type DialDownEvent, type TouchTapEvent, type WillAp
 
 import { findPet, photo, propertyFor, read } from "../pets";
 import type { Level, Property } from "../geo";
-import { liveState } from "../live";
+import { consider } from "../auto-live";
+import { surelyLive } from "../live";
 import { type PetState, type Reading, type View, renderSvg } from "../render";
 import { DEFAULT_INTERVAL_MINUTES } from "../settings";
 import { type BaseInstance, type BaseSettings, BasePetAction, dogName } from "./base";
@@ -19,7 +20,7 @@ type Inst = BaseInstance<LocationSettings> & {
 	fast: NodeJS.Timeout | undefined;
 };
 
-/** While Live mode is on (as seen by a Live key), location keys refresh this often. */
+/** While Live mode is on (as Tractive's push channel says), location keys refresh this often. */
 const LIVE_REFRESH_MS = 15_000;
 
 /** Location (text) and Map (heatmap) share everything but the drawing. Press: refresh now. */
@@ -36,7 +37,7 @@ abstract class LocationBase extends BasePetAction<LocationSettings, Inst> {
 		const inst = this.instances.get(ev.action.id);
 		if (inst)
 			inst.fast = setInterval(() => {
-				if (inst.trackerId && liveState(inst.trackerId).active) void this.refresh(inst.action.id, false);
+				if (inst.trackerId && surelyLive(inst.trackerId)) void this.refresh(inst.action.id, false);
 			}, LIVE_REFRESH_MS);
 	}
 
@@ -98,6 +99,7 @@ abstract class LocationBase extends BasePetAction<LocationSettings, Inst> {
 			const r = await read(pet, force, inst.prop, (m) => this.logger.info(m));
 			inst.last = { ...r, name: pet.name };
 			inst.error = undefined;
+			consider(pet, r);
 			const p = r.placement;
 			this.logger.info(`${pet.name}: ${p.label}${p.detail ? ` (${p.detail})` : ""}, ${p.level}${r.trackerOffSince ? ", tracker off" : ""}, today ${r.todayM?.toFixed(0) ?? "?"} m, fix ${new Date(r.fixTime * 1000).toISOString()}`);
 			if (p.level === "alert" && inst.lastLevel !== "alert" && this.live(inst)) await inst.action.showAlert();

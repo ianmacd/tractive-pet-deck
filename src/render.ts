@@ -35,6 +35,8 @@ export type Reading = {
 	heat?: { xy: Pt; w: number }[];
 	/** Unix seconds since when the tracker has been off the pet, if it is. */
 	trackerOffSince?: number;
+	/** Unix seconds of today's latest fix where the pet was neither amber nor red. */
+	lastOk?: number;
 	updating?: boolean;
 };
 
